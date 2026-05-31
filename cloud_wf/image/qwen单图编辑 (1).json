@@ -1,0 +1,27 @@
+{
+  "workflow_id": "qwen单图编辑 (1)",
+  "description": "图片编辑 - Qwen",
+  "output_type": "images",
+  "timeout": 300,
+  "params": {
+    "6:seed": 274851258600395,
+    "6:steps": 8,
+    "6:cfg": 1,
+    "6:denoise": 1,
+    "9:type": "qwen_image",
+    "9:device": "default",
+    "11:weight_dtype": "default",
+    "12:strength_model": 0.75,
+    "13:strength_model": 1,
+    "15:image": "{uploaded_image}",
+    "16:prompt": "{prompt}",
+    "16:target_size": 1344,
+    "16:target_vl_size": 392,
+    "16:upscale_method": "lanczos",
+    "16:crop_method": "center",
+    "16:instruction": "Describe the key features of the input image (color, shape, size, texture, objects, background), then explain how the user's text instruction should alter or modify the image. Generate a new image that meets the user's requirements while maintaining consistency with the original input where appropriate."
+  },
+  "defaults": {
+    "prompt": ""
+  }
+}

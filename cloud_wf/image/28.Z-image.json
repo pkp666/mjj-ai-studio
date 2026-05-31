@@ -1,0 +1,29 @@
+{
+  "workflow_id": "28.Z-image",
+  "description": "文生图 - Qwen Image",
+  "output_type": "images",
+  "timeout": 300,
+  "params": {
+    "1:weight_dtype": "default",
+    "2:type": "qwen_image",
+    "2:device": "default",
+    "4:seed": "{seed}",
+    "4:steps": "{steps}",
+    "4:cfg": "{cfg}",
+    "4:denoise": "{denoise}",
+    "5:text": "{prompt}",
+    "7:width": "{width}",
+    "7:height": "{height}",
+    "7:batch_size": 1,
+    "21:strength_model": 1
+  },
+  "defaults": {
+    "seed": 730225643379650,
+    "steps": 9,
+    "cfg": 1,
+    "denoise": 1,
+    "prompt": "",
+    "width": 720,
+    "height": 1280
+  }
+}

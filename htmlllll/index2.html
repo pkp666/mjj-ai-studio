@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI动画剧情工程管理器 Pro - 全屏画布</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* ✅ 全屏画布容器 */
+        #canvas-fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #18181b;
+            overflow: auto;
+        }
+
+        /* ✅ 侧边栏固定定位 */
+        #canvas-sidebar {
+            position: fixed;
+            left: 16px;
+            top: 16px;
+            width: 200px;
+            max-height: calc(100vh - 32px);
+            background: rgba(24, 24, 27, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 16px;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        /* ✅ 无限画布 */
+        #workflow-nodes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20000px;
+            height: 20000px;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        #workflow-connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20000px;
+            height: 20000px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* 滚动条 */
+        #canvas-fullscreen::-webkit-scrollbar,
+        #canvas-sidebar::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+        
+        #canvas-fullscreen::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        #canvas-fullscreen::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+        }
+        
+        #canvas-fullscreen::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 按钮样式 */
+        .btn {
+            width: 100%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            color: white;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+        }
+
+        .btn-secondary {
+            background: #3f3f46;
+        }
+
+        .btn-secondary:hover {
+            background: #52525b;
+        }
+
+        .btn-success {
+            background: #10b981;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* 节点样式 */
+        .workflow-node {
+            position: absolute;
+            min-width: 200px;
+            background: #27272a;
+            border: 2px solid #3f3f46;
+            border-radius: 12px;
+            cursor: move;
+            z-index: 10;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .workflow-node-header {
+            padding: 10px 14px;
+            border-radius: 10px 10px 0 0;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .workflow-node-body {
+            padding: 14px;
+        }
+
+        .workflow-port {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #1a1a1a;
+            border-radius: 50%;
+            cursor: crosshair;
+            z-index: 20;
+            transition: transform 0.2s;
+        }
+
+        .workflow-port:hover {
+            transform: scale(1.3);
+        }
+
+        /* 输入框样式 */
+        textarea, select {
+            width: 100%;
+            padding: 8px;
+            background: #18181b;
+            border: 1px solid #3f3f46;
+            border-radius: 6px;
+            color: white;
+            font-size: 13px;
+            outline: none;
+        }
+
+        textarea:focus, select:focus {
+            border-color: #6366f1;
+        }
+
+        textarea {
+            resize: none;
+            font-family: monospace;
+        }
+
+        /* 提示文字 */
+        .hint {
+            font-size: 11px;
+            color: #71717a;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #3f3f46;
+        }
+
+        .hint kbd {
+            padding: 2px 6px;
+            background: #3f3f46;
+            border-radius: 4px;
+            font-size: 10px;
+            margin: 0 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ✅ 全屏画布 -->
+    <div id="canvas-fullscreen">
+        <!-- SVG 连接线 -->
+        <svg id="workflow-connections"></svg>
+        
+        <!-- 节点容器 -->
+        <div id="workflow-nodes"></div>
+    </div>
+
+    <!-- ✅ 浮动侧边栏 -->
+    <aside id="canvas-sidebar">
+        <h3 style="font-size: 13px; font-weight: 600; color: #a1a1aa; text-transform: uppercase; margin-bottom: 12px;">节点库</h3>
+        
+        <button class="btn btn-secondary" style="margin-bottom: 8px;" onclick="addWorkflowNode('text')">
+            📝 文本节点
+        </button>
+        <button class="btn btn-secondary" style="margin-bottom: 8px;" onclick="addWorkflowNode('size')">
+            📐 尺寸节点
+        </button>
+        <button class="btn btn-secondary" style="margin-bottom: 16px;" onclick="addWorkflowNode('image')">
+            🎨 图像生成
+        </button>
+        
+        <button class="btn btn-primary" style="margin-bottom: 8px;" onclick="runWorkflow()">
+            ▶️ 执行工作流
+        </button>
+        <button class="btn btn-success" style="margin-bottom: 8px;" onclick="saveWorkflow()">
+            💾 保存工作流
+        </button>
+        <button class="btn btn-secondary" style="margin-bottom: 8px;" onclick="loadWorkflowFromProject()">
+            🔄 重新加载
+        </button>
+        <button class="btn btn-danger" onclick="clearWorkflow()">
+            🗑️ 清空
+        </button>
+        
+        <div class="hint">
+            <p style="margin-bottom: 6px;"><strong>操作提示</strong></p>
+            <p>• <kbd>Shift</kbd> + 拖动 = 移动画布</p>
+            <p>• <kbd>中键</kbd> = 移动画布</p>
+            <p>• 滚轮 = 上下滚动</p>
+            <p>• 拖动节点标题 = 移动节点</p>
+        </div>
+    </aside>
+
+    <script>
+        // ==================== 配置 ====================
+        const API_BASE_URL = 'http://localhost:5001/api';
+        const STATIC_BASE_URL = 'http://localhost:5001';
+        
+        // ==================== 状态 ====================
+        let workflowNodes = {};
+        let workflowConnections = [];
+        let workflowNodeCounter = 0;
+        let selectedWorkflowNode = null;
+        let isDraggingWorkflowNode = false;
+        let workflowDragOffset = { x: 0, y: 0 };
+        let isConnectingWorkflow = false;
+        let workflowConnectStart = null;
+        
+        // 画布拖动
+        let isCanvasPanning = false;
+        let canvasPanStart = { x: 0, y: 0 };
+        
+        // ==================== 节点类型 ====================
+        const WORKFLOW_NODE_TYPES = {
+            text: {
+                name: '📝 文本',
+                color: '#4f46e5',
+                inputs: [],
+                outputs: ['text'],
+                render: (node) => `
+                    <textarea 
+                        placeholder="输入提示词..." 
+                        rows="4"
+                        oninput="updateNodeData('${node.id}', 'value', this.value)"
+                    >${node.data.value || ''}</textarea>
+                `
+            },
+            size: {
+                name: '📐 尺寸',
+                color: '#10b981',
+                inputs: [],
+                outputs: ['size'],
+                render: (node) => `
+                    <select onchange="updateNodeData('${node.id}', 'value', this.value)">
+                        <option value="720x1280" ${node.data.value === '720x1280' ? 'selected' : ''}>竖屏 720x1280</option>
+                        <option value="1280x720" ${node.data.value === '1280x720' ? 'selected' : ''}>横屏 1280x720</option>
+                        <option value="1024x1024" ${node.data.value === '1024x1024' ? 'selected' : ''}>方形 1024x1024</option>
+                    </select>
+                `
+            },
+            image: {
+                name: '🎨 图像生成',
+                color: '#f59e0b',
+                inputs: ['text', 'size'],
+                outputs: ['image'],
+                render: (node) => `
+                    <select style="margin-bottom: 8px;" onchange="updateNodeConfig('${node.id}', 'model', this.value)">
+                        <option value="sora-image" ${node.config.model === 'sora-image' ? 'selected' : ''}>sora-image</option>
+                        <option value="gpt-image-1.5" ${node.config.model === 'gpt-image-1.5' ? 'selected' : ''}>gpt-image-1.5</option>
+                        <option value="nano-banana-fast" ${node.config.model === 'nano-banana-fast' ? 'selected' : ''}>nano-banana-fast</option>
+                    </select>
+                    ${node.data.image ? `<img src="${node.data.image}" style="width: 100%; border-radius: 6px; margin-top: 8px;" />` : '<div style="text-align: center; color: #71717a; font-size: 12px; padding: 16px 0;">等待生成...</div>'}
+                `
+            }
+        };
+        
+        // ==================== 节点操作 ====================
+        function updateNodeData(nodeId, key, value) {
+            if (!workflowNodes[nodeId]) return;
+            workflowNodes[nodeId].data[key] = value;
+            console.log(`📝 节点 ${nodeId} 数据已更新:`, key, value);
+        }
+        
+        function updateNodeConfig(nodeId, key, value) {
+            if (!workflowNodes[nodeId]) return;
+            workflowNodes[nodeId].config[key] = value;
+            console.log(`⚙️ 节点 ${nodeId} 配置已更新:`, key, value);
+        }
+        
+        function addWorkflowNode(type) {
+            const id = `wf-node-${++workflowNodeCounter}`;
+            
+            const node = {
+                id,
+                type,
+                x: 100 + workflowNodeCounter * 30,
+                y: 100 + workflowNodeCounter * 30,
+                data: { value: type === 'size' ? '1280x720' : '' },
+                config: { model: 'sora-image' }
+            };
+            
+            workflowNodes[id] = node;
+            renderWorkflowNode(node);
+        }
+        
+        function renderWorkflowNode(node) {
+            const typeInfo = WORKFLOW_NODE_TYPES[node.type];
+            const container = document.getElementById('workflow-nodes');
+            
+            const el = document.createElement('div');
+            el.id = node.id;
+            el.className = 'workflow-node';
+            el.style.left = node.x + 'px';
+            el.style.top = node.y + 'px';
+            
+            el.innerHTML = `
+                <div class="workflow-node-header" style="background: ${typeInfo.color};">
+                    <span>${typeInfo.name} ${node.meta?.label || ''}</span>
+                    <button onclick="deleteWorkflowNode('${node.id}')" style="background: none; border: none; color: white; cursor: pointer; font-size: 18px; line-height: 1;">×</button>
+                </div>
+                <div class="workflow-node-body">
+                    ${typeInfo.render(node)}
+                </div>
+            `;
+            
+            // 添加输入端口
+            typeInfo.inputs.forEach((input, i) => {
+                const port = document.createElement('div');
+                port.className = 'workflow-port input';
+                port.dataset.nodeId = node.id;
+                port.dataset.port = input;
+                port.style.left = '-6px';
+                port.style.top = (40 + i * 30) + 'px';
+                port.style.background = typeInfo.color;
+                port.onmousedown = (e) => startWorkflowConnect(e, node.id, input, 'input');
+                el.appendChild(port);
+            });
+            
+            // 添加输出端口
+            typeInfo.outputs.forEach((output, i) => {
+                const port = document.createElement('div');
+                port.className = 'workflow-port output';
+                port.dataset.nodeId = node.id;
+                port.dataset.port = output;
+                port.style.right = '-6px';
+                port.style.top = (40 + i * 30) + 'px';
+                port.style.background = typeInfo.color;
+                port.onmousedown = (e) => startWorkflowConnect(e, node.id, output, 'output');
+                el.appendChild(port);
+            });
+            
+            // 节点拖拽
+            const header = el.querySelector('.workflow-node-header');
+            header.onmousedown = (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                
+                selectedWorkflowNode = node.id;
+                isDraggingWorkflowNode = true;
+                
+                const rect = el.getBoundingClientRect();
+                workflowDragOffset = {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+                
+                document.querySelectorAll('.workflow-node').forEach(n => n.style.borderColor = '#3f3f46');
+                el.style.borderColor = '#6366f1';
+            };
+            
+            container.appendChild(el);
+        }
+        
+        function deleteWorkflowNode(id) {
+            document.getElementById(id)?.remove();
+            delete workflowNodes[id];
+            workflowConnections = workflowConnections.filter(c => c.from.node !== id && c.to.node !== id);
+            renderWorkflowConnections();
+        }
+        
+        function clearWorkflow() {
+            if (!confirm('确定清空工作流？')) return;
+            Object.keys(workflowNodes).forEach(id => {
+                document.getElementById(id)?.remove();
+            });
+            workflowNodes = {};
+            workflowConnections = [];
+            workflowNodeCounter = 0;
+        }
+        
+        // ==================== 连接操作 ====================
+        function startWorkflowConnect(e, nodeId, port, type) {
+            e.stopPropagation();
+            isConnectingWorkflow = true;
+            workflowConnectStart = { node: nodeId, port, type };
+        }
+        
+        function endWorkflowConnect(e, nodeId, port, type) {
+            if (!isConnectingWorkflow || !workflowConnectStart) return;
+            
+            if (workflowConnectStart.type === 'output' && type === 'input') {
+                if (workflowConnectStart.port === port) {
+                    const conn = {
+                        from: { node: workflowConnectStart.node, port: workflowConnectStart.port },
+                        to: { node: nodeId, port }
+                    };
+                    
+                    workflowConnections = workflowConnections.filter(
+                        c => !(c.to.node === nodeId && c.to.port === port)
+                    );
+                    
+                    workflowConnections.push(conn);
+                    renderWorkflowConnections();
+                }
+            }
+            
+            isConnectingWorkflow = false;
+            workflowConnectStart = null;
+        }
+        
+        function renderWorkflowConnections() {
+            const svg = document.getElementById('workflow-connections');
+            svg.innerHTML = '';
+            
+            workflowConnections.forEach(conn => {
+                const fromEl = document.querySelector(`#${conn.from.node} .workflow-port.output[data-port="${conn.from.port}"]`);
+                const toEl = document.querySelector(`#${conn.to.node} .workflow-port.input[data-port="${conn.to.port}"]`);
+                
+                if (!fromEl || !toEl) return;
+                
+                const fromRect = fromEl.getBoundingClientRect();
+                const toRect = toEl.getBoundingClientRect();
+                const svgRect = svg.getBoundingClientRect();
+                
+                const x1 = fromRect.left - svgRect.left + 6;
+                const y1 = fromRect.top - svgRect.top + 6;
+                const x2 = toRect.left - svgRect.left + 6;
+                const y2 = toRect.top - svgRect.top + 6;
+                
+                const dx = (x2 - x1) / 2;
+                const path = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+                
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                line.setAttribute('d', path);
+                line.setAttribute('stroke', '#6366f1');
+                line.setAttribute('stroke-width', '2');
+                line.setAttribute('fill', 'none');
+                svg.appendChild(line);
+            });
+        }
+        
+        // ==================== 画布拖动 ====================
+        function initCanvasPan() {
+            const canvas = document.getElementById('canvas-fullscreen');
+            
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+                    isCanvasPanning = true;
+                    canvasPanStart = {
+                        x: e.clientX + canvas.scrollLeft,
+                        y: e.clientY + canvas.scrollTop
+                    };
+                    canvas.style.cursor = 'grabbing';
+                    e.preventDefault();
+                }
+            });
+            
+            canvas.addEventListener('mousemove', (e) => {
+                if (isCanvasPanning) {
+                    canvas.scrollLeft = canvasPanStart.x - e.clientX;
+                    canvas.scrollTop = canvasPanStart.y - e.clientY;
+                }
+            });
+            
+            canvas.addEventListener('mouseup', () => {
+                if (isCanvasPanning) {
+                    isCanvasPanning = false;
+                    canvas.style.cursor = '';
+                }
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                if (isCanvasPanning) {
+                    isCanvasPanning = false;
+                    canvas.style.cursor = '';
+                }
+            });
+        }
+        
+        // ==================== 鼠标事件 ====================
+        document.addEventListener('mousemove', (e) => {
+            if (isDraggingWorkflowNode && selectedWorkflowNode) {
+                const node = workflowNodes[selectedWorkflowNode];
+                const container = document.getElementById('workflow-nodes');
+                const canvas = document.getElementById('canvas-fullscreen');
+                const rect = container.getBoundingClientRect();
+                
+                node.x = e.clientX - rect.left + canvas.scrollLeft - workflowDragOffset.x;
+                node.y = e.clientY - rect.top + canvas.scrollTop - workflowDragOffset.y;
+                
+                const el = document.getElementById(selectedWorkflowNode);
+                el.style.left = node.x + 'px';
+                el.style.top = node.y + 'px';
+                
+                renderWorkflowConnections();
+            }
+        });
+        
+        document.addEventListener('mouseup', (e) => {
+            if (isConnectingWorkflow && workflowConnectStart) {
+                const target = e.target.closest('.workflow-port.input');
+                if (target) {
+                    endWorkflowConnect(e, target.dataset.nodeId, target.dataset.port, 'input');
+                }
+            }
+            
+            isDraggingWorkflowNode = false;
+            isConnectingWorkflow = false;
+            workflowConnectStart = null;
+        });
+        
+        // ==================== 工作流执行（占位） ====================
+        async function runWorkflow() {
+            alert('工作流执行功能需要连接后端API');
+        }
+        
+        async function saveWorkflow() {
+            alert('保存功能需要连接后端API');
+        }
+        
+        function loadWorkflowFromProject() {
+            alert('加载功能需要连接后端API');
+        }
+        
+        // ==================== 初始化 ====================
+        setInterval(() => {
+            if (Object.keys(workflowNodes).length > 0) {
+                renderWorkflowConnections();
+            }
+        }, 100);
+        
+        window.addEventListener('DOMContentLoaded', () => {
+            initCanvasPan();
+            console.log('✅ 全屏画布已初始化');
+            
+            // 添加示例节点
+            addWorkflowNode('text');
+            addWorkflowNode('size');
+            addWorkflowNode('image');
+        });
+    </script>
+</body>
+</html>

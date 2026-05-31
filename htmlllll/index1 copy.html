@@ -1,0 +1,2845 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI动画剧情工程管理器 Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .dark .glass-panel {
+            background: rgba(24, 24, 27, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        /* 画板网格 */
+        #artboard-container {
+            background-color: #f4f4f5;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-position: center;
+            transition: background-color 0.3s;
+        }
+
+        .dark #artboard-container {
+            background-color: #09090b;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        }
+
+        /* 拖拽图层 */
+        .draggable-layer {
+            position: absolute;
+            cursor: grab;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            box-shadow: 0 0 0 0 transparent;
+            transition: box-shadow 0.2s ease;
+        }
+        
+        .draggable-layer:active {
+            cursor: grabbing;
+        }
+
+        .draggable-layer.selected {
+            box-shadow: 0 0 0 2px #0ea5e9; 
+        }
+
+        /* 操作手柄 */
+        .selection-handle {
+            position: absolute;
+            display: none;
+            width: 12px;
+            height: 12px;
+            background-color: #fff;
+            border: 2px solid #0ea5e9;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s;
+        }
+        
+        .selection-handle:hover {
+            transform: translate(-50%, -50%) scale(1.2);
+            background-color: #0ea5e9;
+            border-color: white;
+        }
+
+        .resize-handle { cursor: nwse-resize; }
+        
+        .rotate-handle {
+            width: 24px;
+            height: 24px;
+            background-color: white;
+            border: 1px solid #e4e4e7;
+            color: #3f3f46;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .rotate-handle::after {
+            content: '⟳';
+            font-size: 14px;
+            line-height: 1;
+        }
+        .dark .rotate-handle {
+            background-color: #27272a;
+            border-color: #3f3f46;
+            color: #e4e4e7;
+        }
+
+        #handle-tl, #handle-br { cursor: nwse-resize; }
+        #handle-tr, #handle-bl { cursor: nesw-resize; }
+
+        .fade-in-up {
+            animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translate(0, 10px); }
+            to { opacity: 1; transform: translate(0, 0); }
+        }
+
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            border: 1px solid #e4e4e7;
+            padding: 1rem;
+        }
+
+        .dark .card {
+            background-color: #27272a;
+            border-color: #3f3f46;
+        }
+
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: #f4f4f5;
+            color: #18181b;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            border: none;
+        }
+
+        .dark .btn-secondary {
+            background-color: #3f3f46;
+            color: #fafafa;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e4e4e7;
+        }
+
+        .dark .btn-secondary:hover {
+            background-color: #52525b;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 3px;
+        }
+
+        .tab-btn, .sub-tab-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            color: #71717a;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .tab-btn:hover, .sub-tab-btn:hover {
+            background: rgba(255, 255, 255, 0.5);
+            color: #18181b;
+        }
+        
+        .dark .tab-btn:hover, .dark .sub-tab-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fafafa;
+        }
+        
+        .tab-btn.active, .sub-tab-btn.active {
+            background: white;
+            color: #4f46e5;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dark .tab-btn.active, .dark .sub-tab-btn.active {
+            background: #27272a;
+            color: #818cf8;
+        }
+
+        /* 新增：面板收缩动画 */
+        .panel-transition {
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .panel-hidden {
+            opacity: 0;
+            transform: translate(-20px, -50%) scale(0.95);
+            pointer-events: none;
+            visibility: hidden;
+        }
+        
+        .panel-visible {
+            opacity: 1;
+            transform: translate(0, -50%) scale(1);
+            pointer-events: auto;
+            visibility: visible;
+        }
+
+        .expand-btn-hidden {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.8);
+            pointer-events: none;
+        }
+        .expand-btn-visible {
+            opacity: 1;
+            transform: translate(0, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        .expand-btn-visible:hover {
+            transform: translate(0, -50%) scale(1.05);
+            background-color: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.3);
+            border-color: rgba(14, 165, 233, 0.4);
+        }
+        .dark .expand-btn-visible:hover {
+            background-color: rgba(39, 39, 42, 0.95);
+            box-shadow: 0 0 20px rgba(14, 165, 233, 0.2);
+        }
+
+        /* 画布容器样式 */
+        #tab-canvas .flex-1 {
+            overflow: auto !important;
+            position: relative;
+        }
+
+        #tab-canvas .flex-1.glass-panel {
+            max-height: calc(100vh - 180px);
+        }
+
+        /* 确保画布内容可滚动 */
+        #tab-canvas .flex-1::-webkit-scrollbar {
+            width: 12px;
+            height: 12px;
+        }
+
+        #tab-canvas .flex-1::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+
+        #tab-canvas .flex-1::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+        }
+
+        #tab-canvas .flex-1::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+
+
+        #workflow-nodes {
+            min-width: 10000px !important;
+            min-height: 10000px !important;
+            width: 10000px;
+            height: 10000px;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        #workflow-connections {
+            min-width: 10000px !important;
+            min-height: 10000px !important;
+            width: 10000px;
+            height: 10000px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        #workflow-nodes:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        /* ==================== 全屏画布模式 ==================== */
+        body.canvas-fullscreen {
+            overflow: hidden;
+        }
+
+        body.canvas-fullscreen header,
+        body.canvas-fullscreen main > .glass-panel,
+        body.canvas-fullscreen #content-area > :not(#tab-canvas) {
+            display: none !important;
+        }
+
+        body.canvas-fullscreen main {
+            padding: 0;
+            max-width: 100%;
+        }
+
+        body.canvas-fullscreen #tab-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9999;
+        }
+
+        body.canvas-fullscreen #tab-canvas > div {
+            height: 100vh;
+        }
+
+        /* 侧边栏浮动 */
+        body.canvas-fullscreen #tab-canvas aside {
+            position: fixed;
+            left: 16px;
+            top: 16px;
+            width: 200px;
+            max-height: calc(100vh - 32px);
+            z-index: 10000;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 画布全屏 */
+        body.canvas-fullscreen #tab-canvas .flex-1 {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            max-height: 100vh;
+        }
+
+        /* 退出全屏按钮 */
+        #exit-fullscreen-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 10001;
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        body.canvas-fullscreen #exit-fullscreen-btn {
+            display: block;
+        }
+
+        #exit-fullscreen-btn:hover {
+            background: rgba(239, 68, 68, 1);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
+
+    <!-- 顶部导航栏 -->
+    <header class="glass-panel fixed top-0 left-0 right-0 z-50 border-b border-zinc-200 dark:border-zinc-800">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                    🎬 AI动画剧情工程管理器
+                </h1>
+                <span class="text-xs bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 px-2 py-1 rounded-full">
+                    Pro v2.0
+                </span>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <select id="project-selector" class="bg-white dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="">选择工程...</option>
+                </select>
+                
+                <button id="new-project-btn" class="btn-primary flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <span>新建工程</span>
+                </button>
+                
+                <button id="settings-btn" class="btn-secondary p-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 1v6m0 6v6m8.66-11-3 5.2M8.34 14.8l-3 5.2M23 12l-6 1M7 11l-6 1m18.66 5-3-5.2M8.34 9.2l-3-5.2"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="pt-20 pb-8 px-6 max-w-7xl mx-auto">
+        
+        <!-- Tab 导航 -->
+        <div class="glass-panel rounded-2xl p-1 mb-6 flex space-x-2">
+            <button class="tab-btn active" data-tab="script">📝 剧本生成</button>
+            <button class="tab-btn" data-tab="canvas">🎨 画布编辑</button>
+            <button class="tab-btn" data-tab="assets">📊 素材管理</button>
+            <button class="tab-btn" data-tab="generate">🎯 一键生成</button>
+            <button class="tab-btn" data-tab="conversations">💬 对话记录</button>
+        </div>
+
+        <!-- Tab 内容 -->
+        <div id="content-area">
+            
+            <!-- Tab 1: 剧本生成 -->
+            <div id="tab-script" class="tab-content active">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <div class="lg:col-span-1">
+                        <div class="card">
+                            <h3 class="text-lg font-bold mb-4">生成剧本</h3>
+                            
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium mb-2">主题</label>
+                                <input 
+                                    id="theme-input" 
+                                    type="text" 
+                                    placeholder="例如：未来主题，主角女，配角1个男，15s" 
+                                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
+                                    disabled
+                                />
+                            </div>
+                            
+                            <button id="generate-script-btn" class="btn-primary w-full" disabled>
+                                🚀 生成剧本
+                            </button>
+                            
+                            <div id="progress-container" class="mt-4 hidden">
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span id="progress-label">生成中...</span>
+                                    <span id="progress-percent">0%</span>
+                                </div>
+                                <div class="w-full bg-zinc-200 dark:bg-zinc-700 rounded-full h-2">
+                                    <div id="progress-bar" class="bg-gradient-to-r from-indigo-600 to-purple-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-4">
+                            <h3 class="text-sm font-bold mb-3">工程统计</h3>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="text-center p-3 bg-zinc-50 dark:bg-zinc-900 rounded-lg">
+                                    <div class="text-2xl font-bold text-indigo-600" id="stat-characters">0</div>
+                                    <div class="text-xs text-zinc-500">人物</div>
+                                </div>
+                                <div class="text-center p-3 bg-zinc-50 dark:bg-zinc-900 rounded-lg">
+                                    <div class="text-2xl font-bold text-purple-600" id="stat-scenes">0</div>
+                                    <div class="text-xs text-zinc-500">场景</div>
+                                </div>
+                                <div class="text-center p-3 bg-zinc-50 dark:bg-zinc-900 rounded-lg">
+                                    <div class="text-2xl font-bold text-pink-600" id="stat-segments">0</div>
+                                    <div class="text-xs text-zinc-500">分镜</div>
+                                </div>
+                                <div class="text-center p-3 bg-zinc-50 dark:bg-zinc-900 rounded-lg">
+                                    <div class="text-2xl font-bold text-amber-600" id="stat-conversations">0</div>
+                                    <div class="text-xs text-zinc-500">对话</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="lg:col-span-2">
+                        <div class="card">
+                            <h3 class="text-lg font-bold mb-4">📖 剧本内容</h3>
+                            <div id="script-content" class="prose dark:prose-invert max-w-none">
+                                <p class="text-zinc-400 text-center py-8">暂无剧本，请先生成</p>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-6">
+                            <h3 class="text-lg font-bold mb-4">📺 分镜预览</h3>
+                            <div id="segments-preview" class="space-y-3">
+                                <p class="text-zinc-400 text-center py-8">暂无分镜</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+
+            <!-- Tab 2: 画布编辑 (新增) -->
+            <!-- Tab 2: 画布编辑 + 节点工作流 -->
+            <div id="tab-canvas" class="tab-content hidden">
+                <div class="flex h-[calc(100vh-180px)] gap-4">
+                    
+                    <!-- 左侧：节点库 -->
+                    <aside class="w-48 glass-panel rounded-2xl p-4 space-y-3 overflow-y-auto flex-shrink-0">
+                        <h3 class="text-sm font-bold text-zinc-500 dark:text-zinc-400 uppercase">节点库</h3>
+                        
+                        <button onclick="addWorkflowNode('text')" class="w-full btn-secondary text-sm py-2">
+                            📝 文本节点
+                        </button>
+                        <button onclick="addWorkflowNode('size')" class="w-full btn-secondary text-sm py-2">
+                            📐 尺寸节点
+                        </button>
+                        <button onclick="addWorkflowNode('image')" class="w-full btn-secondary text-sm py-2">
+                            🎨 图像生成
+                        </button>
+                        
+                        <div class="border-t border-zinc-300 dark:border-zinc-700 pt-3 mt-3">
+                            <button onclick="runWorkflow()" class="w-full btn-primary text-sm py-2">
+                                ▶️ 执行工作流
+                            </button>
+                            <button onclick="saveWorkflow()" class="w-full text-sm py-2 mt-2 rounded-lg font-medium" style="background: #10b981; color: white;">
+                                💾 保存工作流
+                            </button>
+                            <button onclick="loadWorkflowFromProject()" class="w-full btn-secondary text-sm py-2 mt-2">
+                                🔄 重新加载
+                            </button>
+                            <button onclick="clearWorkflow()" class="w-full btn-secondary text-sm py-2 mt-2 text-red-600">
+                                🗑️ 清空
+                            </button>
+                            
+                            <!-- 操作提示 -->
+                            <div class="text-xs text-zinc-500 dark:text-zinc-400 mt-4 space-y-1 pt-3 border-t border-zinc-300 dark:border-zinc-700">
+                                <p class="font-semibold mb-2">💡 操作提示</p>
+                                <p>• <kbd class="px-1 py-0.5 bg-zinc-200 dark:bg-zinc-700 rounded text-[10px]">Shift</kbd> + 拖动 = 移动画布</p>
+                                <p>• <kbd class="px-1 py-0.5 bg-zinc-200 dark:bg-zinc-700 rounded text-[10px]">中键</kbd> = 移动画布</p>
+                                <p>• 滚轮 = 上下滚动</p>
+                            </div>
+                        </div>
+                    </aside>
+
+                    <!-- 中间：工作流画布 -->
+                    <div class="flex-1 glass-panel rounded-2xl" style="background: #18181b; overflow: auto; position: relative;">
+                        
+                        <!-- SVG 连接线层 -->
+                        <svg id="workflow-connections" style="
+                            position: absolute;
+                            top: 0;
+                            left: 0;
+                            width: 10000px;
+                            height: 10000px;
+                            pointer-events: none;
+                            z-index: 1;
+                        "></svg>
+                        
+                        <!-- 节点容器 -->
+                        <div id="workflow-nodes" style="
+                            position: absolute;
+                            top: 0;
+                            left: 0;
+                            width: 10000px;
+                            height: 10000px;
+                            background-image:
+                                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+                            background-size: 40px 40px;
+                        "></div>
+                        
+                    </div>
+                    
+                </div>
+            </div>
+
+            <!-- Tab 3: 素材管理 -->
+            <div id="tab-assets" class="tab-content hidden">
+                <div class="flex space-x-4 mb-6 border-b border-zinc-200 dark:border-zinc-800">
+                    <button class="sub-tab-btn active" data-subtab="characters">👤 人物</button>
+                    <button class="sub-tab-btn" data-subtab="scenes">🏞️ 场景</button>
+                    <button class="sub-tab-btn" data-subtab="storyboards">🎬 分镜</button>
+                </div>
+                
+                <div id="subtab-characters" class="sub-tab-content active">
+                    <div id="characters-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <p class="text-zinc-400 col-span-full text-center py-8">暂无人物，请先生成剧本</p>
+                    </div>
+                </div>
+                
+                <div id="subtab-scenes" class="sub-tab-content hidden">
+                    <div id="scenes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <p class="text-zinc-400 col-span-full text-center py-8">暂无场景，请先生成剧本</p>
+                    </div>
+                </div>
+                
+                <div id="subtab-storyboards" class="sub-tab-content hidden">
+                    <div id="storyboards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <p class="text-zinc-400 col-span-full text-center py-8">暂无分镜，请先生成剧本</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: 一键生成 -->
+            <div id="tab-generate" class="tab-content hidden">
+                <div class="max-w-4xl mx-auto">
+                    <div class="card mb-6">
+                        <h3 class="text-lg font-bold mb-4">⚙️ 生成配置</h3>
+                        
+                        <div class="grid grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">统一模型</label>
+                                <select id="model-select" class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg">
+                                    <option value="sora-image">sora-image</option>
+                                    <option value="gpt-image-1.5">gpt-image-1.5</option>
+                                    <option value="nano-banana-fast">nano-banana-fast</option>
+                                    <option value="nano-banana-pro">nano-banana-pro</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">人物比例</label>
+                                <select id="char-size-select" class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg">
+                                    <option value="1:1">1:1</option>
+                                    <option value="2:3">2:3</option>
+                                    <option value="3:4">3:4</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">场景比例</label>
+                                <select id="scene-size-select" class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg">
+                                    <option value="16:9">16:9</option>
+                                    <option value="3:2">3:2</option>
+                                    <option value="1:1">1:1</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium mb-2">分镜比例</label>
+                                <select id="story-size-select" class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg">
+                                    <option value="16:9">16:9</option>
+                                    <option value="9:16">9:16</option>
+                                    <option value="1:1">1:1</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <button id="save-settings-btn" class="btn-secondary mt-4">
+                            💾 保存设置
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-6">
+                        <div class="card">
+                            <h3 class="text-lg font-bold mb-2">模式1: 基础素材</h3>
+                            <p class="text-sm text-zinc-500 mb-4">生成: 人物基础图 + 人物多角度图 + 场景图</p>
+                            <button id="generate-simple-btn" class="btn-primary w-full">
+                                🎨 一键生成基础素材
+                            </button>
+                        </div>
+                        
+                        <div class="card">
+                            <h3 class="text-lg font-bold mb-2">模式2: 完整素材</h3>
+                            <p class="text-sm text-zinc-500 mb-4">生成: 基础素材 + 分镜图(图生图)</p>
+                            <button id="generate-advanced-btn" class="btn-primary w-full">
+                                🚀 一键生成完整素材
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="batch-progress-container" class="card mt-6 hidden">
+                        <h3 class="text-lg font-bold mb-4">生成进度</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm mb-1">
+                                <span id="batch-progress-label">准备中...</span>
+                                <span id="batch-progress-percent">0%</span>
+                            </div>
+                            <div class="w-full bg-zinc-200 dark:bg-zinc-700 rounded-full h-3">
+                                <div id="batch-progress-bar" class="bg-gradient-to-r from-indigo-600 to-purple-600 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 5: 对话记录 -->
+            <div id="tab-conversations" class="tab-content hidden">
+                <div class="max-w-4xl mx-auto">
+                    <div class="card">
+                        <h3 class="text-lg font-bold mb-4">💬 大模型对话记录</h3>
+                        <div id="conversations-list" class="space-y-4">
+                            <p class="text-zinc-400 text-center py-8">暂无对话记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+    </main>
+
+    <!-- Modals 保持不变... -->
+    <!-- 新建工程 Modal -->
+    <div id="new-project-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-md w-full p-6">
+            <h3 class="text-xl font-bold mb-4">➕ 新建工程</h3>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">主题</label>
+                <textarea 
+                    id="new-project-theme" 
+                    placeholder="例如：未来主题，主角女，配角1个男，15s" 
+                    class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+                    rows="3"
+                ></textarea>
+            </div>
+            
+            <div class="flex space-x-3">
+                <button id="cancel-new-project-btn" class="btn-secondary flex-1">取消</button>
+                <button id="confirm-new-project-btn" class="btn-primary flex-1">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 设置 Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-md w-full p-6">
+            <h3 class="text-xl font-bold mb-4">⚙️ 系统设置</h3>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">LLM 模型选择</label>
+                <select id="llm-provider-select" class="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg">
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="gemini">Gemini</option>
+                </select>
+            </div>
+            
+            <div class="flex space-x-3">
+                <button id="cancel-settings-btn" class="btn-secondary flex-1">取消</button>
+                <button id="confirm-settings-btn" class="btn-primary flex-1">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[10000] flex items-center justify-center hidden">
+        <div class="text-center">
+            <div class="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p class="text-white text-lg font-medium">处理中...</p>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 配置 ====================
+        const API_BASE_URL = 'http://localhost:5001/api';
+        const STATIC_BASE_URL = 'http://localhost:5001';  // 👈 新增
+        
+        // ==================== 全局状态 ====================
+        let currentProject = null;
+        let projects = [];
+        
+        // ==================== 画布状态 ====================
+        let layers = [];
+        let selectedLayerId = null;
+        let layerCounter = 0;
+        let isDraggingLayer = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let artboardRect = null;
+        let handleElements = {};
+        let isRotating = false;
+        let isResizing = false;
+        let handleDragState = {};
+        
+        // ==================== API 调用 (保持不变) ====================
+        const API = {
+            async getProjects() {
+                const response = await fetch(`${API_BASE_URL}/projects`);
+                const result = await response.json();
+                return result.success ? result.data : [];
+            },
+            
+            async createProject(theme) {
+                const response = await fetch(`${API_BASE_URL}/project`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ theme })
+                });
+                const result = await response.json();
+                if (!result.success) throw new Error(result.error);
+                return result.data;
+            },
+            
+            async getProject(projectId) {
+                const response = await fetch(`${API_BASE_URL}/project/${projectId}`);
+                const result = await response.json();
+                if (!result.success) throw new Error(result.error);
+                return result.data;
+            },
+            
+            async updateProject(projectId, updates) {
+                const response = await fetch(`${API_BASE_URL}/project/${projectId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                const result = await response.json();
+                if (!result.success) throw new Error(result.error);
+                return result.data;
+            },
+            
+            generateScript(projectId, onProgress, onComplete, onError) {
+                fetch(`${API_BASE_URL}/generate/script`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ project_id: projectId })
+                }).then(response => {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    
+                    function read() {
+                        reader.read().then(({ done, value }) => {
+                            if (done) {
+                                onComplete();
+                                return;
+                            }
+                            
+                            const text = decoder.decode(value);
+                            const lines = text.split('\n');
+                            
+                            for (const line of lines) {
+                                if (line.startsWith('data: ')) {
+                                    const data = JSON.parse(line.slice(6));
+                                    
+                                    if (data.error) {
+                                        onError(data.error);
+                                        return;
+                                    }
+                                    
+                                    onProgress(data);
+                                    
+                                    if (data.project) {
+                                        onComplete(data.project);
+                                        return;
+                                    }
+                                }
+                            }
+                            
+                            read();
+                        });
+                    }
+                    
+                    read();
+                }).catch(onError);
+            },
+            
+            generateBatch(projectId, mode, onProgress, onComplete, onError) {
+                fetch(`${API_BASE_URL}/generate/batch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ project_id: projectId, mode })
+                }).then(response => {
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    
+                    function read() {
+                        reader.read().then(({ done, value }) => {
+                            if (done) {
+                                onComplete();
+                                return;
+                            }
+                            
+                            const text = decoder.decode(value);
+                            const lines = text.split('\n');
+                            
+                            for (const line of lines) {
+                                if (line.startsWith('data: ')) {
+                                    const data = JSON.parse(line.slice(6));
+                                    
+                                    if (data.error) {
+                                        onError(data.error);
+                                        return;
+                                    }
+                                    
+                                    onProgress(data);
+                                    
+                                    if (data.project) {
+                                        onComplete(data.project);
+                                        return;
+                                    }
+                                }
+                            }
+                            
+                            read();
+                        });
+                    }
+                    
+                    read();
+                }).catch(onError);
+            },
+            
+            async updateLLMProvider(provider) {
+                const response = await fetch(`${API_BASE_URL}/settings/llm`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ provider })
+                });
+                const result = await response.json();
+                if (!result.success) throw new Error(result.error);
+                return result;
+            }
+        };
+        
+        // ==================== 画布功能 ====================
+        const Canvas = {
+            init() {
+                initHandles();
+                const artboard = document.getElementById('artboard-container');
+                artboard.addEventListener('mousedown', (e) => {
+                    if (e.target === artboard) deselectAll();
+                });
+            },
+            
+            addLayer(src, type, name) {
+                layerCounter++;
+                const id = `layer-${layerCounter}`;
+                const artboard = document.getElementById('artboard-container');
+                artboardRect = artboard.getBoundingClientRect();
+                
+                const img = new Image();
+                img.crossOrigin = 'Anonymous';
+                img.src = src;
+                
+                img.onload = () => {
+                    let width = img.width;
+                    let height = img.height;
+                    const maxWidth = artboard.clientWidth * 0.4;
+                    const maxHeight = artboard.clientHeight * 0.4;
+                    
+                    if (width > maxWidth || height > maxHeight) {
+                        const ratio = Math.min(maxWidth / width, maxHeight / height);
+                        width *= ratio;
+                        height *= ratio;
+                    }
+                    
+                    const newLayer = {
+                        id, src, type, name,
+                        x: (artboard.clientWidth - width) / 2,
+                        y: (artboard.clientHeight - height) / 2,
+                        width, height,
+                        originalWidth: img.width,
+                        originalHeight: img.height,
+                        scale: 1,
+                        rotation: 0,
+                        zIndex: layers.length,
+                        isVisible: true,
+                        el: null
+                    };
+                    
+                    const layerEl = document.createElement('div');
+                    layerEl.id = id;
+                    layerEl.className = 'draggable-layer';
+                    layerEl.style.backgroundImage = `url(${src})`;
+                    layerEl.style.width = `${width}px`;
+                    layerEl.style.height = `${height}px`;
+                    newLayer.el = layerEl;
+                    
+                    artboard.appendChild(layerEl);
+                    layers.push(newLayer);
+                    
+                    renderLayerList();
+                    updateLayerStyle(newLayer);
+                    selectLayer(id);
+                    
+                    layerEl.addEventListener('mousedown', onLayerMouseDown);
+                };
+            },
+            
+            clear() {
+                layers.forEach(layer => layer.el.remove());
+                layers = [];
+                layerCounter = 0;
+                deselectAll();
+                renderLayerList();
+            },
+            
+            exportImage() {
+                const artboard = document.getElementById('artboard-container');
+                const canvas = document.createElement('canvas');
+                canvas.width = artboard.clientWidth;
+                canvas.height = artboard.clientHeight;
+                const ctx = canvas.getContext('2d');
+                
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                const sortedLayers = [...layers].sort((a, b) => a.zIndex - b.zIndex);
+                
+                let loadedCount = 0;
+                sortedLayers.forEach(layer => {
+                    if (!layer.isVisible) return;
+                    
+                    const img = new Image();
+                    img.crossOrigin = 'Anonymous';
+                    img.onload = () => {
+                        ctx.save();
+                        const centerX = layer.x + layer.width / 2;
+                        const centerY = layer.y + layer.height / 2;
+                        ctx.translate(centerX, centerY);
+                        ctx.rotate(layer.rotation * Math.PI / 180);
+                        ctx.scale(layer.scale, layer.scale);
+                        ctx.drawImage(img, -layer.width / 2, -layer.height / 2, layer.width, layer.height);
+                        ctx.restore();
+                        
+                        loadedCount++;
+                        if (loadedCount === sortedLayers.filter(l => l.isVisible).length) {
+                            const link = document.createElement('a');
+                            link.download = `canvas_${Date.now()}.png`;
+                            link.href = canvas.toDataURL('image/png');
+                            link.click();
+                        }
+                    };
+                    img.src = layer.src;
+                });
+            }
+        };
+        
+        // ==================== 画布辅助函数 ====================
+        function initHandles() {
+            handleElements = {
+                tl: document.getElementById('handle-tl'),
+                tr: document.getElementById('handle-tr'),
+                br: document.getElementById('handle-br'),
+                bl: document.getElementById('handle-bl'),
+                rot: document.getElementById('handle-rot')
+            };
+            
+            ['tl', 'tr', 'br', 'bl'].forEach(key => {
+                handleElements[key].dataset.handleType = key;
+                handleElements[key].addEventListener('mousedown', onResizeHandleMouseDown);
+            });
+            
+            handleElements.rot.addEventListener('mousedown', onRotateHandleMouseDown);
+            document.addEventListener('mousemove', onHandleMouseMove);
+            document.addEventListener('mouseup', onHandleMouseUp);
+        }
+        
+        function updateHandlesPosition(layer) {
+            if (!layer || !layer.el || !handleElements.tl) return;
+            
+            const layerCenterX = layer.x + (layer.width / 2);
+            const layerCenterY = layer.y + (layer.height / 2);
+            const halfW = (layer.width * layer.scale) / 2;
+            const halfH = (layer.height * layer.scale) / 2;
+            
+            const corners = {
+                tl: { x: -halfW, y: -halfH },
+                tr: { x: halfW, y: -halfH },
+                br: { x: halfW, y: halfH },
+                bl: { x: -halfW, y: halfH },
+                rot: { x: 0, y: -halfH - 24 }
+            };
+            
+            const rad = layer.rotation * Math.PI / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+            
+            for (const key in handleElements) {
+                if (handleElements[key]) {
+                    const point = corners[key];
+                    if (!point) continue;
+                    const rotatedX = point.x * cos - point.y * sin;
+                    const rotatedY = point.x * sin + point.y * cos;
+                    handleElements[key].style.left = `${layerCenterX + rotatedX}px`;
+                    handleElements[key].style.top = `${layerCenterY + rotatedY}px`;
+                    handleElements[key].style.display = (key === 'rot') ? 'flex' : 'block';
+                }
+            }
+        }
+        
+        function hideHandles() {
+            if (!handleElements.tl) return;
+            for (const key in handleElements) {
+                if (handleElements[key]) {
+                    handleElements[key].style.display = 'none';
+                }
+            }
+        }
+        
+        function selectLayer(id) {
+            if (selectedLayerId === id) return;
+            
+            if (selectedLayerId) {
+                const oldLayer = getLayerById(selectedLayerId);
+                if (oldLayer) {
+                    oldLayer.el?.classList.remove('selected');
+                    document.getElementById(`list-${oldLayer.id}`)?.classList.remove('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-200', 'dark:border-indigo-700');
+                }
+            }
+            
+            hideHandles();
+            selectedLayerId = id;
+            const newLayer = getLayerById(id);
+            
+            if (newLayer) {
+                newLayer.el.classList.add('selected');
+                const listItem = document.getElementById(`list-${newLayer.id}`);
+                if (listItem) listItem.classList.add('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-200', 'dark:border-indigo-700');
+                updateHandlesPosition(newLayer);
+            } else {
+                hideHandles();
+            }
+        }
+        
+        function deselectAll() {
+            if (selectedLayerId) {
+                const oldLayer = getLayerById(selectedLayerId);
+                if (oldLayer) {
+                    oldLayer.el?.classList.remove('selected');
+                    document.getElementById(`list-${oldLayer.id}`)?.classList.remove('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-200', 'dark:border-indigo-700');
+                }
+            }
+            selectedLayerId = null;
+            hideHandles();
+        }
+        
+        function renderLayerList() {
+            const layerList = document.getElementById('layer-list');
+            const layerPlaceholder = document.getElementById('layer-placeholder');
+            
+            layerList.innerHTML = '';
+            
+            if (layers.length === 0) {
+                layerList.appendChild(layerPlaceholder);
+                return;
+            }
+            
+            const sortedLayers = [...layers].sort((a, b) => a.zIndex - b.zIndex);
+            [...sortedLayers].reverse().forEach(layer => {
+                const item = document.createElement('div');
+                item.id = `list-${layer.id}`;
+                item.className = 'layer-item group flex items-center justify-between p-2 rounded-xl border border-transparent hover:bg-white hover:shadow-sm dark:hover:bg-zinc-800/50 transition-all duration-200 cursor-pointer';
+                
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3 overflow-hidden">
+                        <div class="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-zinc-800 bg-cover bg-center border border-zinc-200 dark:border-zinc-700 shadow-sm" style="background-image: url(${layer.src})"></div>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold text-zinc-700 dark:text-zinc-200 truncate w-24">${layer.name}</span>
+                            <span class="text-[10px] text-zinc-400 uppercase">${layer.type}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button data-id="${layer.id}" class="toggle-visibility p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">
+                            ${layer.isVisible ? `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>` : `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>`}
+                        </button>
+                        <button data-id="${layer.id}" class="delete-layer-btn p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/30 text-zinc-400 hover:text-red-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                        </button>
+                    </div>
+                `;
+                
+                item.addEventListener('click', (e) => {
+                    if (e.target.closest('.toggle-visibility')) return;
+                    if (e.target.closest('.delete-layer-btn')) return;
+                    selectLayer(layer.id);
+                });
+                
+                item.querySelector('.toggle-visibility').addEventListener('click', () => toggleLayerVisibility(layer.id));
+                item.querySelector('.delete-layer-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteLayer(layer.id);
+                });
+                
+                layerList.appendChild(item);
+            });
+            
+            if (selectedLayerId) {
+                const selectedItem = document.getElementById(`list-${selectedLayerId}`);
+                if (selectedItem) selectedItem.classList.add('bg-indigo-50', 'dark:bg-indigo-900/20', 'border-indigo-200', 'dark:border-indigo-700');
+            }
+        }
+        
+        function toggleLayerVisibility(id) {
+            const layer = getLayerById(id);
+            if (layer) {
+                layer.isVisible = !layer.isVisible;
+                layer.el.style.display = layer.isVisible ? 'block' : 'none';
+                renderLayerList();
+            }
+        }
+        
+        function updateLayerStyle(layer) {
+            if (!layer || !layer.el) return;
+            layer.el.style.transformOrigin = 'center center';
+            layer.el.style.transform = `translate(${layer.x}px, ${layer.y}px) rotate(${layer.rotation}deg) scale(${layer.scale})`;
+            if (layer.id === selectedLayerId) updateHandlesPosition(layer);
+        }
+        
+        function getLayerById(id) {
+            return layers.find(l => l.id === id) || null;
+        }
+        
+        function deleteLayer(id) {
+            const layerToDelete = getLayerById(id);
+            if (!layerToDelete) return;
+            
+            layerToDelete.el.remove();
+            layers = layers.filter(l => l.id !== id);
+            
+            if (selectedLayerId === id) deselectAll();
+            renderLayerList();
+        }
+        
+        function onLayerMouseDown(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const id = e.currentTarget.id;
+            selectLayer(id);
+            
+            const layer = getLayerById(id);
+            if (!layer) return;
+            
+            isDraggingLayer = true;
+            const artboard = document.getElementById('artboard-container');
+            artboardRect = artboard.getBoundingClientRect();
+            
+            dragOffsetX = e.clientX - artboardRect.left - layer.x;
+            dragOffsetY = e.clientY - artboardRect.top - layer.y;
+            
+            document.addEventListener('mousemove', onLayerMouseMove);
+            document.addEventListener('mouseup', onLayerMouseUp);
+        }
+        
+        function onLayerMouseMove(e) {
+            if (!isDraggingLayer || !selectedLayerId) return;
+            
+            const layer = getLayerById(selectedLayerId);
+            if (!layer) return;
+            
+            const artboard = document.getElementById('artboard-container');
+            artboardRect = artboard.getBoundingClientRect();
+            
+            // ✅ 直接赋值，不限制边界
+            let newX = e.clientX - artboardRect.left - dragOffsetX;
+            let newY = e.clientY - artboardRect.top - dragOffsetY;
+            
+            layer.x = newX;
+            layer.y = newY;
+            updateLayerStyle(layer);
+        }
+        
+        function onLayerMouseUp() {
+            isDraggingLayer = false;
+            document.removeEventListener('mousemove', onLayerMouseMove);
+            document.removeEventListener('mouseup', onLayerMouseUp);
+        }
+        
+        function onRotateHandleMouseDown(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!selectedLayerId) return;
+            
+            isRotating = true;
+            const layer = getLayerById(selectedLayerId);
+            const artboard = document.getElementById('artboard-container');
+            artboardRect = artboard.getBoundingClientRect();
+            
+            const center = {
+                x: layer.x + layer.width / 2,
+                y: layer.y + layer.height / 2
+            };
+            
+            const startAngle = Math.atan2(
+                e.clientY - artboardRect.top - center.y,
+                e.clientX - artboardRect.left - center.x
+            );
+            
+            handleDragState = {
+                layer,
+                center,
+                startAngle,
+                startLayerRotation: layer.rotation
+            };
+        }
+        
+        function onResizeHandleMouseDown(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!selectedLayerId) return;
+            
+            isResizing = true;
+            const layer = getLayerById(selectedLayerId);
+            const artboard = document.getElementById('artboard-container');
+            artboardRect = artboard.getBoundingClientRect();
+            
+            const center = {
+                x: layer.x + layer.width / 2,
+                y: layer.y + layer.height / 2
+            };
+            
+            const startDistance = Math.hypot(
+                e.clientX - artboardRect.left - center.x,
+                e.clientY - artboardRect.top - center.y
+            );
+            
+            const handleType = e.target.dataset.handleType;
+            let originalDistance;
+            
+            if (handleType === 'tl' || handleType === 'tr' || handleType === 'br' || handleType === 'bl') {
+                originalDistance = Math.hypot(layer.width / 2, layer.height / 2);
+            } else {
+                originalDistance = startDistance / layer.scale;
+            }
+            
+            handleDragState = {
+                layer,
+                center,
+                startDistance,
+                startLayerScale: layer.scale,
+                originalDistance,
+                handleType
+            };
+        }
+        
+        function onHandleMouseMove(e) {
+            if (!isRotating && !isResizing) return;
+            
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const { layer, center } = handleDragState;
+            const artboard = document.getElementById('artboard-container');
+            artboardRect = artboard.getBoundingClientRect();
+            
+            const mousePos = {
+                x: e.clientX - artboardRect.left,
+                y: e.clientY - artboardRect.top
+            };
+            
+            if (isRotating) {
+                const currentAngle = Math.atan2(
+                    mousePos.y - center.y,
+                    mousePos.x - center.x
+                );
+                const deltaAngle = currentAngle - handleDragState.startAngle;
+                let newRotation = handleDragState.startLayerRotation + deltaAngle * (180 / Math.PI);
+                layer.rotation = newRotation % 360;
+                updateLayerStyle(layer);
+            } else if (isResizing) {
+                const currentDistance = Math.hypot(
+                    mousePos.x - center.x,
+                    mousePos.y - center.y
+                );
+                
+                let scaleRatio = currentDistance / handleDragState.startDistance;
+                let newScale = handleDragState.startLayerScale * scaleRatio;
+                
+                if (newScale < 0.05) newScale = 0.05;
+                
+                layer.scale = newScale;
+                updateLayerStyle(layer);
+                
+                handleDragState.startDistance = currentDistance;
+                handleDragState.startLayerScale = newScale;
+            }
+        }
+        
+        function onHandleMouseUp(e) {
+            if (isRotating || isResizing) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            isRotating = false;
+            isResizing = false;
+            handleDragState = {};
+        }
+        
+        // ==================== UI 渲染 (保持之前的代码) ====================
+        const UI = {
+            renderProjectList() {
+                const selector = document.getElementById('project-selector');
+                selector.innerHTML = '<option value="">选择工程...</option>';
+                
+                projects.forEach(proj => {
+                    const option = document.createElement('option');
+                    option.value = proj.id;
+                    option.textContent = `${proj.theme.substring(0, 30)}... (${proj.id})`;
+                    selector.appendChild(option);
+                });
+                
+                if (currentProject) {
+                    selector.value = currentProject.id;
+                }
+            },
+            
+            renderProject() {
+                if (!currentProject) {
+                    document.getElementById('theme-input').value = '';
+                    document.getElementById('theme-input').disabled = true;
+                    document.getElementById('generate-script-btn').disabled = false;
+                    return;
+                }
+                
+                document.getElementById('theme-input').value = currentProject.theme;
+                document.getElementById('theme-input').disabled = false;
+                document.getElementById('generate-script-btn').disabled = false;
+                
+                const characters = this.extractCharacters(currentProject.segments || []);
+                const scenes = this.extractScenes(currentProject.segments || []);
+                
+                document.getElementById('stat-characters').textContent = characters.length;
+                document.getElementById('stat-scenes').textContent = scenes.length;
+                document.getElementById('stat-segments').textContent = (currentProject.segments || []).length;
+                document.getElementById('stat-conversations').textContent = (currentProject.conversations || []).length;
+                
+                const scriptContent = document.getElementById('script-content');
+                if (currentProject.script) {
+                    scriptContent.innerHTML = `<p class="whitespace-pre-wrap">${currentProject.script}</p>`;
+                } else {
+                    scriptContent.innerHTML = '<p class="text-zinc-400 text-center py-8">暂无剧本，请先生成</p>';
+                }
+                
+                this.renderSegmentsPreview();
+                this.renderAssets();
+                this.renderConversations();
+            },
+            
+            renderSegmentsPreview() {
+                const container = document.getElementById('segments-preview');
+                const segments = currentProject.segments || [];
+                
+                if (segments.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 text-center py-8">暂无分镜</p>';
+                    return;
+                }
+                
+                container.innerHTML = segments.map(seg => `
+                    <div class="border border-zinc-200 dark:border-zinc-700 rounded-lg p-3">
+                        <div class="flex items-start space-x-3">
+                            <div class="flex-shrink-0 w-12 h-12 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center text-indigo-600 dark:text-indigo-400 font-bold">
+                                ${seg.segment_id}
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-sm font-medium">分镜 ${seg.segment_id}</span>
+                                    <span class="text-xs text-zinc-500">${seg.time_range || ''}</span>
+                                </div>
+                                <p class="text-sm text-zinc-600 dark:text-zinc-400">${seg.cap || ''}</p>
+                                <div class="flex items-center space-x-2 mt-2 text-xs">
+                                    <span class="text-zinc-500">角色: ${seg.js || ''}</span>
+                                    <span class="text-zinc-500">场景: ${seg.local || ''}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            },
+            
+            renderAssets() {
+                this.renderCharacters();
+                this.renderScenes();
+                this.renderStoryboards();
+            },
+            
+            renderCharacters() {
+                const container = document.getElementById('characters-grid');
+                const characters = this.extractCharacters(currentProject.segments || []);
+                
+                if (characters.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 col-span-full text-center py-8">暂无人物，请先生成剧本</p>';
+                    return;
+                }
+                
+                container.innerHTML = characters.map(charId => {
+                    const char = currentProject.characters[charId] || {};
+                    return `
+                        <div class="card">
+                            <h4 class="font-bold mb-3">${charId}</h4>
+                            
+                            ${char.base_img ? `
+                                <div class="mb-3">
+                                    <img src="${API_BASE_URL.replace('/api', '')}/${char.base_img}" class="w-full rounded-lg" alt="基础图" />
+                                    <p class="text-xs text-zinc-500 mt-1">基础图</p>
+                                </div>
+                            ` : '<p class="text-zinc-400 text-sm mb-3">未生成基础图</p>'}
+                            
+                            ${char.view_img ? `
+                                <div class="mb-3">
+                                    <img src="${STATIC_BASE_URL}/${char.view_img}" class="w-full rounded-lg" alt="多角度图" />
+                                    <p class="text-xs text-zinc-500 mt-1">多角度图</p>
+                                </div>
+                            ` : '<p class="text-zinc-400 text-sm mb-3">未生成多角度图</p>'}
+                            
+                            <p class="text-xs text-zinc-500 break-words">${char.prompt || '暂无提示词'}</p>
+                            
+                            <button class="btn-secondary text-xs mt-3 w-full add-to-canvas-btn" data-type="character" data-id="${charId}">
+                                ➕ 添加到画布
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+                
+                // 绑定添加到画布事件
+                container.querySelectorAll('.add-to-canvas-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const charId = e.target.dataset.id;
+                        const char = currentProject.characters[charId];
+                        if (char && char.base_img) {
+                            Canvas.addLayer(
+                                `${STATIC_BASE_URL}/${char.base_img}`,
+                                'character',
+                                charId
+                            );
+                            // 切换到画布Tab
+                            document.querySelector('[data-tab="canvas"]').click();
+                        }
+                    });
+                });
+            },
+            
+            renderScenes() {
+                const container = document.getElementById('scenes-grid');
+                const scenes = this.extractScenes(currentProject.segments || []);
+                
+                if (scenes.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 col-span-full text-center py-8">暂无场景，请先生成剧本</p>';
+                    return;
+                }
+                
+                container.innerHTML = scenes.map(sceneId => {
+                    const scene = currentProject.scenes[sceneId] || {};
+                    return `
+                        <div class="card">
+                            <h4 class="font-bold mb-3">${sceneId}</h4>
+                            
+                            ${scene.img ? `
+                                <div class="mb-3">
+                                    <img src="${STATIC_BASE_URL}/${scene.img}" class="w-full rounded-lg" alt="场景图" />
+                                </div>
+                            ` : '<p class="text-zinc-400 text-sm mb-3">未生成场景图</p>'}
+                            
+                            <p class="text-xs text-zinc-500 break-words">${scene.prompt || '暂无提示词'}</p>
+                            
+                            <button class="btn-secondary text-xs mt-3 w-full add-to-canvas-btn" data-type="scene" data-id="${sceneId}">
+                                ➕ 添加到画布
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+                
+                // 绑定添加到画布事件
+                container.querySelectorAll('.add-to-canvas-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const sceneId = e.target.dataset.id;
+                        const scene = currentProject.scenes[sceneId];
+                        if (scene && scene.img) {
+                            Canvas.addLayer(
+                                `${STATIC_BASE_URL}/${scene.img}`,
+                                'scene',
+                                sceneId
+                            );
+                            // 切换到画布Tab
+                            document.querySelector('[data-tab="canvas"]').click();
+                        }
+                    });
+                });
+            },
+            
+            renderStoryboards() {
+                const container = document.getElementById('storyboards-grid');
+                const segments = currentProject.segments || [];
+                
+                if (segments.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 col-span-full text-center py-8">暂无分镜，请先生成剧本</p>';
+                    return;
+                }
+                
+                container.innerHTML = segments.map(seg => `
+                    <div class="card">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-bold">分镜 ${seg.segment_id}</h4>
+                            <span class="text-xs text-zinc-500">${seg.time_range || ''}</span>
+                        </div>
+                        
+                        ${seg.img ? `
+                            <div class="mb-3">
+                                <img src="${STATIC_BASE_URL}/${seg.img}" class="w-full rounded-lg" alt="分镜图" />
+                            </div>
+                        ` : '<p class="text-zinc-400 text-sm mb-3">未生成分镜图</p>'}
+                        
+                        <p class="text-xs text-zinc-600 dark:text-zinc-400 mb-2">${seg.cap || ''}</p>
+                        <p class="text-xs text-zinc-500 break-words">${seg.edesc || '暂无提示词'}</p>
+                    </div>
+                `).join('');
+            },
+            
+            renderConversations() {
+                const container = document.getElementById('conversations-list');
+                const conversations = (currentProject.conversations || []).reverse();
+                
+                if (conversations.length === 0) {
+                    container.innerHTML = '<p class="text-zinc-400 text-center py-8">暂无对话记录</p>';
+                    return;
+                }
+                
+                container.innerHTML = conversations.map((conv, idx) => `
+                    <details class="border border-zinc-200 dark:border-zinc-700 rounded-lg">
+                        <summary class="px-4 py-3 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-lg">
+                            <span class="font-medium">对话 ${conversations.length - idx}</span>
+                            <span class="text-xs text-zinc-500 ml-2">${(conv.timestamp || '').substring(0, 19)}</span>
+                        </summary>
+                        <div class="px-4 py-3 space-y-3 border-t border-zinc-200 dark:border-zinc-700">
+                            <div>
+                                <p class="text-xs font-bold text-zinc-500 mb-1">System:</p>
+                                <p class="text-sm text-zinc-600 dark:text-zinc-400">${conv.system || ''}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-zinc-500 mb-1">User:</p>
+                                <p class="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">${(conv.user || '').substring(0, 500)}${(conv.user || '').length > 500 ? '...' : ''}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-zinc-500 mb-1">Assistant:</p>
+                                <p class="text-sm text-zinc-600 dark:text-zinc-400 whitespace-pre-wrap">${(conv.assistant || '').substring(0, 500)}${(conv.assistant || '').length > 500 ? '...' : ''}</p>
+                            </div>
+                        </div>
+                    </details>
+                `).join('');
+            },
+            
+            extractCharacters(segments) {
+                const chars = new Set();
+                segments.forEach(seg => {
+                    if (seg.js) {
+                        seg.js.split(',').forEach(c => chars.add(c.trim()));
+                    }
+                });
+                return Array.from(chars).sort();
+            },
+            
+            extractScenes(segments) {
+                const scenes = new Set();
+                segments.forEach(seg => {
+                    if (seg.local) scenes.add(seg.local);
+                });
+                return Array.from(scenes).sort();
+            },
+            
+            showLoading() {
+                document.getElementById('loading-overlay').classList.remove('hidden');
+            },
+            
+            hideLoading() {
+                document.getElementById('loading-overlay').classList.add('hidden');
+            }
+        };
+        
+        // ==================== 事件处理 ====================
+        
+        // Tab 切换
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
+                
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+                
+                // ✅ 切换到画布Tab时进入全屏
+                if (tabName === 'canvas') {
+                    enterCanvasFullscreen();
+                } else {
+                    exitCanvasFullscreen();
+                }
+            });
+        });
+        
+        // 子Tab 切换
+        document.querySelectorAll('.sub-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const subTabName = btn.dataset.subtab;
+                
+                document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                document.querySelectorAll('.sub-tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                });
+                document.getElementById(`subtab-${subTabName}`).classList.remove('hidden');
+            });
+        });
+        
+        // 工程选择
+        document.getElementById('project-selector').addEventListener('change', async (e) => {
+            const projectId = e.target.value;
+            if (!projectId) return;
+            
+            try {
+                UI.showLoading();
+                currentProject = await API.getProject(projectId);
+                UI.renderProject();
+                
+                // 🆕 加载或生成工作流
+                setTimeout(() => {
+                    loadWorkflowFromProject();
+                }, 300);
+            } catch (error) {
+                alert('加载工程失败: ' + error.message);
+            } finally {
+                UI.hideLoading();
+            }
+        });
+        
+        // 新建工程
+        document.getElementById('new-project-btn').addEventListener('click', () => {
+            document.getElementById('new-project-modal').classList.remove('hidden');
+            document.getElementById('new-project-theme').value = '';
+        });
+        
+        document.getElementById('cancel-new-project-btn').addEventListener('click', () => {
+            document.getElementById('new-project-modal').classList.add('hidden');
+        });
+        
+        document.getElementById('confirm-new-project-btn').addEventListener('click', async () => {
+            const theme = document.getElementById('new-project-theme').value.trim();
+            if (!theme) {
+                alert('请输入主题');
+                return;
+            }
+            
+            try {
+                UI.showLoading();
+                currentProject = await API.createProject(theme);
+                projects.unshift(currentProject);
+                UI.renderProjectList();
+                UI.renderProject();
+                document.getElementById('new-project-modal').classList.add('hidden');
+            } catch (error) {
+                alert('创建工程失败: ' + error.message);
+            } finally {
+                UI.hideLoading();
+            }
+        });
+        
+        // 生成剧本
+        document.getElementById('generate-script-btn').addEventListener('click', () => {
+            if (!currentProject) return;
+            
+            const progressContainer = document.getElementById('progress-container');
+            const progressLabel = document.getElementById('progress-label');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressBar = document.getElementById('progress-bar');
+            const btn = document.getElementById('generate-script-btn');
+            
+            progressContainer.classList.remove('hidden');
+            btn.disabled = true;
+            
+            API.generateScript(
+                currentProject.id,
+                (data) => {
+                    const percent = Math.round((data.step / 6) * 100);
+                    progressLabel.textContent = data.message;
+                    progressPercent.textContent = `${percent}%`;
+                    progressBar.style.width = `${percent}%`;
+                },
+                async (project) => {
+                    if (project) {
+                        currentProject = project;
+                        UI.renderProject();
+                        
+                        // 🆕 自动创建工作流节点
+                        setTimeout(() => {
+                            autoGenerateWorkflowFromProject();
+                        }, 500);
+                    }
+                    progressContainer.classList.add('hidden');
+                    btn.disabled = false;
+                    alert('✅ 剧本生成完成！工作流节点已自动创建');
+                },
+                (error) => {
+                    alert('❌ 生成失败: ' + error);
+                    progressContainer.classList.add('hidden');
+                    btn.disabled = false;
+                }
+            );
+        });
+        
+        // 保存设置
+        document.getElementById('save-settings-btn').addEventListener('click', async () => {
+            if (!currentProject) return;
+            
+            const settings = {
+                model: document.getElementById('model-select').value,
+                character_size: document.getElementById('char-size-select').value,
+                scene_size: document.getElementById('scene-size-select').value,
+                storyboard_size: document.getElementById('story-size-select').value
+            };
+            
+            try {
+                UI.showLoading();
+                currentProject.one_click_settings = settings;
+                await API.updateProject(currentProject.id, { one_click_settings: settings });
+                alert('✅ 设置已保存');
+            } catch (error) {
+                alert('保存失败: ' + error.message);
+            } finally {
+                UI.hideLoading();
+            }
+        });
+        
+        // 一键生成
+        document.getElementById('generate-simple-btn').addEventListener('click', () => {
+            if (!currentProject) return;
+            startBatchGeneration('simple');
+        });
+        
+        document.getElementById('generate-advanced-btn').addEventListener('click', () => {
+            if (!currentProject) return;
+            startBatchGeneration('advanced');
+        });
+        
+        function startBatchGeneration(mode) {
+            const progressContainer = document.getElementById('batch-progress-container');
+            const progressLabel = document.getElementById('batch-progress-label');
+            const progressPercent = document.getElementById('batch-progress-percent');
+            const progressBar = document.getElementById('batch-progress-bar');
+            
+            progressContainer.classList.remove('hidden');
+            document.getElementById('generate-simple-btn').disabled = true;
+            document.getElementById('generate-advanced-btn').disabled = true;
+            
+            API.generateBatch(
+                currentProject.id,
+                mode,
+                (data) => {
+                    progressLabel.textContent = data.message;
+                    progressPercent.textContent = `${data.progress}%`;
+                    progressBar.style.width = `${data.progress}%`;
+                },
+                async (project) => {
+                    if (project) {
+                        currentProject = project;
+                        UI.renderProject();
+                    }
+                    progressContainer.classList.add('hidden');
+                    document.getElementById('generate-simple-btn').disabled = false;
+                    document.getElementById('generate-advanced-btn').disabled = false;
+                    alert('✅ 一键生成完成！');
+                },
+                (error) => {
+                    alert('❌ 生成失败: ' + error);
+                    progressContainer.classList.add('hidden');
+                    document.getElementById('generate-simple-btn').disabled = false;
+                    document.getElementById('generate-advanced-btn').disabled = false;
+                }
+            );
+        }
+        
+        // 设置
+        document.getElementById('settings-btn').addEventListener('click', () => {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        });
+        
+        document.getElementById('cancel-settings-btn').addEventListener('click', () => {
+            document.getElementById('settings-modal').classList.add('hidden');
+        });
+        
+        document.getElementById('confirm-settings-btn').addEventListener('click', async () => {
+            const provider = document.getElementById('llm-provider-select').value;
+            
+            try {
+                UI.showLoading();
+                await API.updateLLMProvider(provider);
+                document.getElementById('settings-modal').classList.add('hidden');
+                alert(`✅ 已切换到 ${provider}`);
+            } catch (error) {
+                alert('切换失败: ' + error.message);
+            } finally {
+                UI.hideLoading();
+            }
+        });
+        // ==================== 工作流系统 ====================
+        // ==================== 工作流系统（完整版）====================
+        let workflowNodes = {};
+        let workflowConnections = [];
+        let workflowNodeCounter = 0;
+        let selectedWorkflowNode = null;
+        let isDraggingWorkflowNode = false;
+        let workflowDragOffset = { x: 0, y: 0 };
+        let isConnectingWorkflow = false;
+        let workflowConnectStart = null;
+        let tempWorkflowData = null; // 临时工作流数据
+
+        // 节点类型定义
+        const WORKFLOW_NODE_TYPES = {
+            text: {
+                name: '📝 文本',
+                color: '#4f46e5',
+                inputs: [],
+                outputs: ['text'],
+                render: (node) => `
+                    <textarea 
+                        placeholder="输入提示词..." 
+                        class="w-full px-2 py-1 bg-zinc-900 border border-zinc-700 rounded text-sm text-white resize-none"
+                        rows="3"
+                        oninput="updateNodeData('${node.id}', 'value', this.value)"
+                    >${node.data.value || ''}</textarea>
+                `
+            },
+            size: {
+                name: '📐 尺寸',
+                color: '#10b981',
+                inputs: [],
+                outputs: ['size'],
+                render: (node) => `
+                    <select 
+                        class="w-full px-2 py-1 bg-zinc-900 border border-zinc-700 rounded text-sm text-white"
+                        onchange="updateNodeData('${node.id}', 'value', this.value)"
+                    >
+                        <option value="720x1280" ${node.data.value === '720x1280' ? 'selected' : ''}>竖屏 720x1280</option>
+                        <option value="1280x720" ${node.data.value === '1280x720' ? 'selected' : ''}>横屏 1280x720</option>
+                        <option value="1024x1024" ${node.data.value === '1024x1024' ? 'selected' : ''}>方形 1024x1024</option>
+                    </select>
+                `
+            },
+            image: {
+                name: '🎨 图像生成',
+                color: '#f59e0b',
+                inputs: ['text', 'size'],
+                outputs: ['image'],
+                render: (node) => `
+                    <select 
+                        class="w-full px-2 py-1 bg-zinc-900 border border-zinc-700 rounded text-sm text-white mb-2"
+                        onchange="updateNodeConfig('${node.id}', 'model', this.value)"
+                    >
+                        <option value="sora-image" ${node.config.model === 'sora-image' ? 'selected' : ''}>sora-image</option>
+                        <option value="gpt-image-1.5" ${node.config.model === 'gpt-image-1.5' ? 'selected' : ''}>gpt-image-1.5</option>
+                        <option value="nano-banana-fast" ${node.config.model === 'nano-banana-fast' ? 'selected' : ''}>nano-banana-fast</option>
+                    </select>
+                    ${node.data.image ? `<img src="${node.data.image}" class="w-full rounded mt-2" />` : '<div class="text-xs text-zinc-500 text-center py-2">等待生成...</div>'}
+                `
+            }
+        };
+
+        // 🆕 更新节点数据（同步到 tempWorkflowData）
+        function updateNodeData(nodeId, key, value) {
+            if (!workflowNodes[nodeId]) return;
+            workflowNodes[nodeId].data[key] = value;
+            syncToTempData();
+        }
+
+        // 🆕 更新节点配置
+        function updateNodeConfig(nodeId, key, value) {
+            if (!workflowNodes[nodeId]) return;
+            workflowNodes[nodeId].config[key] = value;
+            syncToTempData();
+        }
+
+        // 🆕 同步到临时数据
+        function syncToTempData() {
+            if (!tempWorkflowData) {
+                tempWorkflowData = JSON.parse(JSON.stringify(currentProject)); // 深拷贝
+            }
+            
+            // 更新临时数据中的节点信息
+            tempWorkflowData.workflow = {
+                nodes: JSON.parse(JSON.stringify(workflowNodes)),
+                connections: JSON.parse(JSON.stringify(workflowConnections))
+            };
+            
+            console.log('🔄 临时数据已更新', tempWorkflowData);
+        }
+
+        // 🆕 保存工作流到服务器
+        async function saveWorkflow() {
+            if (!currentProject || !tempWorkflowData) {
+                alert('没有可保存的更改');
+                return;
+            }
+            
+            try {
+                UI.showLoading();
+                
+                // 将临时数据保存到服务器
+                const updated = await API.updateProject(currentProject.id, tempWorkflowData);
+                
+                // 更新当前工程数据
+                currentProject = updated;
+                tempWorkflowData = null;
+                
+                alert('✅ 工作流已保存到工程');
+            } catch (error) {
+                alert('保存失败: ' + error.message);
+            } finally {
+                UI.hideLoading();
+            }
+        }
+
+        // 添加节点
+        function addWorkflowNode(type) {
+            const id = `wf-node-${++workflowNodeCounter}`;
+            
+            const node = {
+                id,
+                type,
+                x: 100 + workflowNodeCounter * 20,
+                y: 100 + workflowNodeCounter * 20,
+                data: { value: type === 'size' ? '1280x720' : '' },
+                config: { model: 'sora-image' },
+                meta: { auto: false } // 标记为手动创建
+            };
+            
+            workflowNodes[id] = node;
+            renderWorkflowNode(node);
+            syncToTempData();
+        }
+
+        // 渲染节点
+        function renderWorkflowNode(node) {
+            const typeInfo = WORKFLOW_NODE_TYPES[node.type];
+            const container = document.getElementById('workflow-nodes');
+            
+            const el = document.createElement('div');
+            el.id = node.id;
+            el.className = 'workflow-node';
+            el.style.cssText = `
+                position: absolute;
+                left: ${node.x}px;
+                top: ${node.y}px;
+                min-width: 200px;
+                background: #27272a;
+                border: 2px solid #3f3f46;
+                border-radius: 8px;
+                cursor: move;
+                z-index: 10;
+            `;
+            
+            el.innerHTML = `
+                <div style="
+                    background: ${typeInfo.color};
+                    padding: 8px 12px;
+                    border-radius: 6px 6px 0 0;
+                    font-weight: bold;
+                    font-size: 14px;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                ">
+                    <span>${typeInfo.name} ${node.meta?.label || ''}</span>
+                    <button 
+                        onclick="deleteWorkflowNode('${node.id}')" 
+                        style="background:none;border:none;color:white;cursor:pointer;font-size:16px"
+                    >✕</button>
+                </div>
+                <div style="padding: 12px;">
+                    ${typeInfo.render(node)}
+                </div>
+            `;
+            
+            // 添加输入端口
+            typeInfo.inputs.forEach((input, i) => {
+                const port = document.createElement('div');
+                port.className = 'workflow-port input';
+                port.dataset.nodeId = node.id;
+                port.dataset.port = input;
+                port.style.cssText = `
+                    position: absolute;
+                    left: -6px;
+                    top: ${40 + i * 30}px;
+                    width: 12px;
+                    height: 12px;
+                    background: ${typeInfo.color};
+                    border: 2px solid #1a1a1a;
+                    border-radius: 50%;
+                    cursor: crosshair;
+                    z-index: 20;
+                `;
+                port.onmousedown = (e) => startWorkflowConnect(e, node.id, input, 'input');
+                el.appendChild(port);
+            });
+            
+            // 添加输出端口
+            typeInfo.outputs.forEach((output, i) => {
+                const port = document.createElement('div');
+                port.className = 'workflow-port output';
+                port.dataset.nodeId = node.id;
+                port.dataset.port = output;
+                port.style.cssText = `
+                    position: absolute;
+                    right: -6px;
+                    top: ${40 + i * 30}px;
+                    width: 12px;
+                    height: 12px;
+                    background: ${typeInfo.color};
+                    border: 2px solid #1a1a1a;
+                    border-radius: 50%;
+                    cursor: crosshair;
+                    z-index: 20;
+                `;
+                port.onmousedown = (e) => startWorkflowConnect(e, node.id, output, 'output');
+                el.appendChild(port);
+            });
+            
+            // 节点拖拽
+            el.onmousedown = (e) => {
+                if (e.target.closest('.workflow-port')) return;
+                if (e.target.tagName === 'BUTTON') return;
+                if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+                
+                selectedWorkflowNode = node.id;
+                isDraggingWorkflowNode = true;
+                
+                const rect = el.getBoundingClientRect();
+                
+                workflowDragOffset = {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+                
+                document.querySelectorAll('.workflow-node').forEach(n => n.style.borderColor = '#3f3f46');
+                el.style.borderColor = '#6366f1';
+            };
+            
+            container.appendChild(el);
+        }
+
+        // 删除节点
+        function deleteWorkflowNode(id) {
+            document.getElementById(id)?.remove();
+            delete workflowNodes[id];
+            workflowConnections = workflowConnections.filter(c => c.from.node !== id && c.to.node !== id);
+            renderWorkflowConnections();
+            syncToTempData();
+        }
+
+        // 开始连接
+        function startWorkflowConnect(e, nodeId, port, type) {
+            e.stopPropagation();
+            isConnectingWorkflow = true;
+            workflowConnectStart = { node: nodeId, port, type };
+        }
+
+        // 结束连接
+        function endWorkflowConnect(e, nodeId, port, type) {
+            if (!isConnectingWorkflow || !workflowConnectStart) return;
+            
+            if (workflowConnectStart.type === 'output' && type === 'input') {
+                if (workflowConnectStart.port === port) {
+                    const conn = {
+                        from: { node: workflowConnectStart.node, port: workflowConnectStart.port },
+                        to: { node: nodeId, port }
+                    };
+                    
+                    workflowConnections = workflowConnections.filter(
+                        c => !(c.to.node === nodeId && c.to.port === port)
+                    );
+                    
+                    workflowConnections.push(conn);
+                    renderWorkflowConnections();
+                    syncToTempData();
+                }
+            }
+            
+            isConnectingWorkflow = false;
+            workflowConnectStart = null;
+        }
+
+        // 渲染连接线
+        function renderWorkflowConnections() {
+            const svg = document.getElementById('workflow-connections');
+            svg.innerHTML = '';
+            
+            workflowConnections.forEach(conn => {
+                const fromEl = document.querySelector(`#${conn.from.node} .workflow-port.output[data-port="${conn.from.port}"]`);
+                const toEl = document.querySelector(`#${conn.to.node} .workflow-port.input[data-port="${conn.to.port}"]`);
+                
+                if (!fromEl || !toEl) return;
+                
+                const fromRect = fromEl.getBoundingClientRect();
+                const toRect = toEl.getBoundingClientRect();
+                const svgRect = svg.getBoundingClientRect();
+                
+                const x1 = fromRect.left - svgRect.left + 6;
+                const y1 = fromRect.top - svgRect.top + 6;
+                const x2 = toRect.left - svgRect.left + 6;
+                const y2 = toRect.top - svgRect.top + 6;
+                
+                const dx = (x2 - x1) / 2;
+                const path = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+                
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                line.setAttribute('d', path);
+                line.setAttribute('stroke', '#6366f1');
+                line.setAttribute('stroke-width', '2');
+                line.setAttribute('fill', 'none');
+                svg.appendChild(line);
+            });
+        }
+
+        // 🆕 从工程自动生成工作流
+        function autoGenerateWorkflowFromProject() {
+            if (!currentProject) return;
+            
+            // 清空现有节点
+            Object.keys(workflowNodes).forEach(id => {
+                document.getElementById(id)?.remove();
+            });
+            workflowNodes = {};
+            workflowConnections = [];
+            workflowNodeCounter = 0;
+            
+            // 创建临时数据副本
+            tempWorkflowData = JSON.parse(JSON.stringify(currentProject));
+            
+            const segments = currentProject.segments || [];
+            const characters = currentProject.characters || {};
+            const scenes = currentProject.scenes || {};
+            
+            if (segments.length === 0) return;
+            
+            // 布局参数
+            let offsetX = 50;
+            let offsetY = 50;
+            const columnSpacing = 280;
+            const rowSpacing = 180;
+            
+            // 提取唯一的人物和场景
+            const characterList = UI.extractCharacters(segments);
+            const sceneList = UI.extractScenes(segments);
+            
+            // ✅ 1. 创建人物节点（基础图 + 多角度图）
+            characterList.forEach((charId, i) => {
+                const char = characters[charId] || {};
+                const yPos = offsetY + i * rowSpacing;
+                
+                // 1.1 文本节点（人物提示词）
+                const textNode = createAutoNodeInternal('text', {
+                    x: offsetX,
+                    y: yPos,
+                    data: { value: char.prompt || `人物: ${charId}` },
+                    meta: { auto: true, sourceType: 'character', sourceId: charId, label: `(${charId})` }
+                });
+                
+                // 1.2 尺寸节点（基础图尺寸）
+                const sizeNode = createAutoNodeInternal('size', {
+                    x: offsetX,
+                    y: yPos + 80,
+                    data: { value: '1024x1024' },
+                    meta: { auto: true, sourceType: 'character', sourceId: charId }
+                });
+                
+                // 1.3 图像节点（基础图）
+                const baseImageNode = createAutoNodeInternal('image', {
+                    x: offsetX + columnSpacing,
+                    y: yPos,
+                    config: { model: 'sora-image' },
+                    data: { image: char.base_img ? `${STATIC_BASE_URL}/${char.base_img}` : null },
+                    meta: { auto: true, sourceType: 'character', sourceId: charId, label: `(${charId}基础)` }
+                });
+                
+                // 连接：文本 + 尺寸 → 基础图
+                workflowConnections.push(
+                    { from: { node: textNode, port: 'text' }, to: { node: baseImageNode, port: 'text' } },
+                    { from: { node: sizeNode, port: 'size' }, to: { node: baseImageNode, port: 'size' } }
+                );
+                
+                // ✅ 1.4 多角度图节点
+                const viewTextNode = createAutoNodeInternal('text', {
+                    x: offsetX + columnSpacing * 2,
+                    y: yPos,
+                    data: { value: `${char.prompt || charId}, character turnaround, front view, back view, side view, white background, character sheet` },
+                    meta: { auto: true, sourceType: 'character-view', sourceId: charId, label: `(${charId}多角度)` }
+                });
+                
+                const viewSizeNode = createAutoNodeInternal('size', {
+                    x: offsetX + columnSpacing * 2,
+                    y: yPos + 80,
+                    data: { value: '1280x720' },
+                    meta: { auto: true, sourceType: 'character-view', sourceId: charId }
+                });
+                
+                const viewImageNode = createAutoNodeInternal('image', {
+                    x: offsetX + columnSpacing * 3,
+                    y: yPos,
+                    config: { model: 'sora-image' },
+                    data: { 
+                        image: char.view_img ? `${STATIC_BASE_URL}/${char.view_img}` : null,
+                        referenceImage: char.base_img ? `${STATIC_BASE_URL}/${char.base_img}` : null  // 引用基础图
+                    },
+                    meta: { auto: true, sourceType: 'character-view', sourceId: charId, label: `(${charId}多角度)` }
+                });
+                
+                // 连接：文本 + 尺寸 → 多角度图
+                workflowConnections.push(
+                    { from: { node: viewTextNode, port: 'text' }, to: { node: viewImageNode, port: 'text' } },
+                    { from: { node: viewSizeNode, port: 'size' }, to: { node: viewImageNode, port: 'size' } }
+                );
+            });
+            
+            // ✅ 2. 创建场景节点
+            sceneList.forEach((sceneId, i) => {
+                const scene = scenes[sceneId] || {};
+                const yPos = offsetY + i * rowSpacing;
+                
+                const textNode = createAutoNodeInternal('text', {
+                    x: offsetX + columnSpacing * 4,
+                    y: yPos,
+                    data: { value: scene.prompt || `场景: ${sceneId}` },
+                    meta: { auto: true, sourceType: 'scene', sourceId: sceneId, label: `(${sceneId})` }
+                });
+                
+                const sizeNode = createAutoNodeInternal('size', {
+                    x: offsetX + columnSpacing * 4,
+                    y: yPos + 80,
+                    data: { value: '1280x720' },
+                    meta: { auto: true, sourceType: 'scene', sourceId: sceneId }
+                });
+                
+                const imageNode = createAutoNodeInternal('image', {
+                    x: offsetX + columnSpacing * 5,
+                    y: yPos,
+                    config: { model: 'sora-image' },
+                    data: { image: scene.img ? `${STATIC_BASE_URL}/${scene.img}` : null },
+                    meta: { auto: true, sourceType: 'scene', sourceId: sceneId, label: `(${sceneId})` }
+                });
+                
+                workflowConnections.push(
+                    { from: { node: textNode, port: 'text' }, to: { node: imageNode, port: 'text' } },
+                    { from: { node: sizeNode, port: 'size' }, to: { node: imageNode, port: 'size' } }
+                );
+            });
+            
+            // ✅ 3. 创建分镜节点（根据JSON中的人物和场景）
+            segments.forEach((seg, i) => {
+                const yPos = offsetY + i * rowSpacing;
+                
+                const textNode = createAutoNodeInternal('text', {
+                    x: offsetX + columnSpacing * 6,
+                    y: yPos,
+                    data: { value: seg.edesc || seg.cap || `分镜 ${seg.segment_id}` },
+                    meta: { auto: true, sourceType: 'segment', sourceId: seg.segment_id, label: `(分镜${seg.segment_id})` }
+                });
+                
+                const sizeNode = createAutoNodeInternal('size', {
+                    x: offsetX + columnSpacing * 6,
+                    y: yPos + 80,
+                    data: { value: '1280x720' },
+                    meta: { auto: true, sourceType: 'segment', sourceId: seg.segment_id }
+                });
+                
+                const imageNode = createAutoNodeInternal('image', {
+                    x: offsetX + columnSpacing * 7,
+                    y: yPos,
+                    config: { model: 'sora-image' },
+                    data: { 
+                        image: seg.img ? `${STATIC_BASE_URL}/${seg.img}` : null,
+                        // ✅ 记录需要引用的人物和场景
+                        references: {
+                            characters: seg.js ? seg.js.split(',').map(id => id.trim()) : [],
+                            scene: seg.local || ''
+                        }
+                    },
+                    meta: { auto: true, sourceType: 'segment', sourceId: seg.segment_id, label: `(分镜${seg.segment_id})` }
+                });
+                
+                workflowConnections.push(
+                    { from: { node: textNode, port: 'text' }, to: { node: imageNode, port: 'text' } },
+                    { from: { node: sizeNode, port: 'size' }, to: { node: imageNode, port: 'size' } }
+                );
+            });
+            
+            renderWorkflowConnections();
+            syncToTempData();
+        }
+
+        // 内部创建节点（不触发同步）
+        function createAutoNodeInternal(type, options = {}) {
+            const id = `wf-node-${++workflowNodeCounter}`;
+            
+            const node = {
+                id,
+                type,
+                x: options.x || 100,
+                y: options.y || 100,
+                data: options.data || { value: type === 'size' ? '1280x720' : '' },
+                config: options.config || { model: 'sora-image' },
+                meta: options.meta || { auto: false }
+            };
+            
+            workflowNodes[id] = node;
+            renderWorkflowNode(node);
+            
+            return id;
+        }
+
+        // 🆕 加载现有工作流（从 project.workflow）
+        function loadWorkflowFromProject() {
+            if (!currentProject || !currentProject.workflow) {
+                autoGenerateWorkflowFromProject();
+                return;
+            }
+            
+            // 清空
+            Object.keys(workflowNodes).forEach(id => {
+                document.getElementById(id)?.remove();
+            });
+            
+            // 恢复节点
+            workflowNodes = JSON.parse(JSON.stringify(currentProject.workflow.nodes || {}));
+            workflowConnections = JSON.parse(JSON.stringify(currentProject.workflow.connections || []));
+            
+            // 渲染
+            Object.values(workflowNodes).forEach(node => {
+                renderWorkflowNode(node);
+            });
+            
+            renderWorkflowConnections();
+            
+            // 更新计数器
+            const maxId = Math.max(
+                ...Object.keys(workflowNodes).map(id => parseInt(id.split('-')[2]) || 0),
+                0
+            );
+            workflowNodeCounter = maxId;
+        }
+
+        // 执行工作流
+        async function runWorkflow() {
+            const imageNodes = Object.values(workflowNodes).filter(n => n.type === 'image');
+            
+            if (imageNodes.length === 0) {
+                alert('请先添加图像生成节点');
+                return;
+            }
+            
+            console.log(`🎯 开始并发执行工作流，共 ${imageNodes.length} 个图像节点`);
+            UI.showLoading();
+            
+            // ✅ 创建所有任务（不等待）
+            const tasks = imageNodes.map(node => generateNodeImage(node));
+            
+            // ✅ 并发执行所有任务
+            const results = await Promise.allSettled(tasks);
+            
+            // ✅ 统计结果
+            let successCount = 0;
+            let failCount = 0;
+            
+            results.forEach((result, index) => {
+                const node = imageNodes[index];
+                
+                if (result.status === 'fulfilled') {
+                    console.log(`✅ 节点 ${node.id} 生成成功`);
+                    successCount++;
+                } else {
+                    console.error(`❌ 节点 ${node.id} 生成失败:`, result.reason);
+                    failCount++;
+                }
+            });
+            
+            UI.hideLoading();
+            
+            console.log(`\n${'='.repeat(60)}`);
+            console.log(`✅ 工作流执行完成`);
+            console.log(`   成功: ${successCount} 个`);
+            console.log(`   失败: ${failCount} 个`);
+            console.log(`${'='.repeat(60)}\n`);
+            
+            if (successCount > 0) {
+                alert(`✅ 工作流并发执行完成！\n成功: ${successCount} 个\n失败: ${failCount} 个\n\n记得点击"保存工作流"`);
+            } else {
+                alert(`❌ 所有节点执行失败，请查看控制台日志`);
+            }
+        }
+
+        // ✅ 单个节点生成函数（可复用）
+        async function generateNodeImage(node) {
+        const textConn = workflowConnections.find(c => c.to.node === node.id && c.to.port === 'text');
+        const sizeConn = workflowConnections.find(c => c.to.node === node.id && c.to.port === 'size');
+        
+        if (!textConn) {
+            throw new Error(`节点 ${node.id} 缺少文本输入`);
+        }
+        
+        const textNode = workflowNodes[textConn.from.node];
+        const sizeNode = sizeConn ? workflowNodes[sizeConn.from.node] : null;
+        
+        const prompt = textNode.data.value;
+        const sizeValue = sizeNode ? sizeNode.data.value : '1280x720';
+        
+        // 转换尺寸格式
+        let size = '1:1';
+        if (sizeValue === '1280x720') size = '16:9';
+        else if (sizeValue === '720x1280') size = '9:16';
+        else if (sizeValue === '1024x1024') size = '1:1';
+        
+        if (!prompt || !prompt.trim()) {
+            throw new Error(`节点 ${node.id} 提示词为空`);
+        }
+        
+        console.log(`\n🎨 [并发] 开始生成节点: ${node.id}`);
+        console.log(`   提示词: ${prompt.substring(0, 60)}...`);
+        console.log(`   尺寸: ${sizeValue} -> ${size}`);
+        console.log(`   模型: ${node.config.model}`);
+        
+        const savePath = currentProject 
+            ? `images/${currentProject.id}/workflow/${node.id}.png`
+            : `images/workflow/${node.id}.png`;
+        
+        // ✅ 处理参考图片（多角度图、分镜图）
+        let reference_urls = null;
+        let is_storyboard = false;
+        
+        // 多角度图：引用基础图
+        if (node.data.referenceImage) {
+            const refPath = node.data.referenceImage.replace(`${STATIC_BASE_URL}/`, '');
+            
+            // 上传到中转服务器
+            try {
+                const uploadResp = await fetch(`${API_BASE_URL}/upload/reference`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image_path: refPath })
+                });
+                const uploadResult = await uploadResp.json();
+                if (uploadResult.success) {
+                    reference_urls = [uploadResult.url];
+                }
+            } catch (e) {
+                console.warn('上传参考图失败:', e);
+            }
+        }
+        
+        // 分镜图：引用人物多角度图和场景图
+        if (node.data.references) {
+            const refs = node.data.references;
+            reference_urls = [];
+            is_storyboard = true;
+            
+            // 收集人物多角度图
+            for (const charId of refs.characters || []) {
+                const char = currentProject.characters[charId];
+                if (char && char.view_img) {
+                    try {
+                        const uploadResp = await fetch(`${API_BASE_URL}/upload/reference`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ image_path: char.view_img })
+                        });
+                        const uploadResult = await uploadResp.json();
+                        if (uploadResult.success) {
+                            reference_urls.push(uploadResult.url);
+                        }
+                    } catch (e) {
+                        console.warn(`上传人物 ${charId} 失败:`, e);
+                    }
+                }
+            }
+            
+            // 收集场景图
+            if (refs.scene) {
+                const scene = currentProject.scenes[refs.scene];
+                if (scene && scene.img) {
+                    try {
+                        const uploadResp = await fetch(`${API_BASE_URL}/upload/reference`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ image_path: scene.img })
+                        });
+                        const uploadResult = await uploadResp.json();
+                        if (uploadResult.success) {
+                            reference_urls.push(uploadResult.url);
+                        }
+                    } catch (e) {
+                        console.warn(`上传场景 ${refs.scene} 失败:`, e);
+                    }
+                }
+            }
+        }
+        
+        console.log(`   参考图片: ${reference_urls ? reference_urls.length : 0} 张`);
+        
+        const response = await fetch(`${API_BASE_URL}/generate/image`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                prompt: prompt,
+                model: node.config.model,
+                size: size,
+                save_path: savePath,
+                reference_urls: reference_urls,
+                is_storyboard: is_storyboard
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (!result.success) {
+            throw new Error(result.error || '未知错误');
+        }
+        
+        // 更新节点数据
+        node.data.image = `${STATIC_BASE_URL}/${result.image_path}`;
+        
+        // 更新节点显示
+        const el = document.getElementById(node.id);
+        if (el) {
+            const contentDiv = el.querySelector('div:last-child');
+            if (contentDiv) {
+                contentDiv.innerHTML = WORKFLOW_NODE_TYPES.image.render(node);
+            }
+        }
+        
+        console.log(`✅ [并发] 节点 ${node.id} 完成: ${node.data.image}`);
+        
+        syncToTempData();
+        
+        return result;
+    }
+
+        // 清空工作流
+        function clearWorkflow() {
+            if (!confirm('确定清空工作流？')) return;
+            Object.keys(workflowNodes).forEach(id => {
+                document.getElementById(id)?.remove();
+            });
+            workflowNodes = {};
+            workflowConnections = [];
+            tempWorkflowData = null;
+        }
+
+        // 工作流鼠标事件
+        document.addEventListener('mousemove', (e) => {
+            if (isDraggingWorkflowNode && selectedWorkflowNode) {
+                const node = workflowNodes[selectedWorkflowNode];
+                const container = document.getElementById('workflow-nodes');
+                const rect = container.getBoundingClientRect();
+                
+                node.x = e.clientX - rect.left - workflowDragOffset.x;
+                node.y = e.clientY - rect.top - workflowDragOffset.y;
+                
+                const el = document.getElementById(selectedWorkflowNode);
+                el.style.left = node.x + 'px';
+                el.style.top = node.y + 'px';
+                
+                renderWorkflowConnections();
+                syncToTempData();
+            }
+        });
+
+        document.addEventListener('mouseup', (e) => {
+            if (isConnectingWorkflow && workflowConnectStart) {
+                const target = e.target.closest('.workflow-port.input');
+                if (target) {
+                    endWorkflowConnect(e, target.dataset.nodeId, target.dataset.port, 'input');
+                }
+            }
+            
+            isDraggingWorkflowNode = false;
+            isConnectingWorkflow = false;
+            workflowConnectStart = null;
+        });
+
+        setInterval(() => {
+            if (Object.keys(workflowNodes).length > 0) {
+                renderWorkflowConnections();
+            }
+        }, 100);
+
+        
+        // ==================== 工作流画布拖动 ====================
+        let isCanvasPanning = false;
+        let canvasPanStart = { x: 0, y: 0 };
+
+        // 初始化画布拖动
+        function initCanvasPan() {
+    // ✅ 更精确的选择器
+            const canvasContainer = document.querySelector('#tab-canvas > div > div.flex-1');
+            
+            if (!canvasContainer) {
+                console.warn('⚠️ 画布容器未找到，等待DOM加载');
+                return;
+            }
+            
+            console.log('✅ 画布容器找到:', canvasContainer);
+            
+            if (!canvasContainer) {
+                console.warn('画布容器未找到');
+                return;
+            }
+            
+            console.log('✅ 初始化画布拖动功能');
+            
+            // 鼠标中键或Shift+左键拖动
+            canvasContainer.addEventListener('mousedown', (e) => {
+                // 中键(button=1) 或 Shift+左键
+                if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+                    isCanvasPanning = true;
+                    canvasPanStart = {
+                        x: e.clientX + canvasContainer.scrollLeft,
+                        y: e.clientY + canvasContainer.scrollTop
+                    };
+                    canvasContainer.style.cursor = 'grabbing';
+                    e.preventDefault();
+                }
+            });
+            
+            canvasContainer.addEventListener('mousemove', (e) => {
+                if (isCanvasPanning) {
+                    canvasContainer.scrollLeft = canvasPanStart.x - e.clientX;
+                    canvasContainer.scrollTop = canvasPanStart.y - e.clientY;
+                }
+            });
+            
+            canvasContainer.addEventListener('mouseup', () => {
+                if (isCanvasPanning) {
+                    isCanvasPanning = false;
+                    canvasContainer.style.cursor = '';
+                }
+            });
+            
+            canvasContainer.addEventListener('mouseleave', () => {
+                if (isCanvasPanning) {
+                    isCanvasPanning = false;
+                    canvasContainer.style.cursor = '';
+                }
+            });
+            
+            // 禁用中键默认滚动
+            canvasContainer.addEventListener('auxclick', (e) => {
+                if (e.button === 1) e.preventDefault();
+            });
+        }
+
+        // Tab切换时初始化画布
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            const originalClickHandler = btn.onclick;
+            btn.addEventListener('click', () => {
+                if (btn.dataset.tab === 'canvas') {
+                    setTimeout(() => {
+                        initCanvasPan();
+                    }, 100);
+                }
+            });
+        });
+        function enterCanvasFullscreen() {
+            document.body.classList.add('canvas-fullscreen');
+            setTimeout(() => {
+                initCanvasPan();
+            }, 100);
+            console.log('✅ 进入全屏画布模式');
+        }
+
+        function exitCanvasFullscreen() {
+            document.body.classList.remove('canvas-fullscreen');
+            console.log('✅ 退出全屏画布模式');
+        }
+        async function init() {
+            try {
+                UI.showLoading();
+                projects = await API.getProjects();
+                UI.renderProjectList();
+                
+                if (projects.length > 0) {
+                    currentProject = await API.getProject(projects[0].id);
+                    UI.renderProject();
+                }
+                
+                Canvas.init();
+                
+                // ✅ 初始化画布拖动（延迟执行）
+                setTimeout(() => {
+                    initCanvasPan();
+                }, 500);
+                
+            } catch (error) {
+                alert('初始化失败: ' + error.message);
+            } finally {
+                UI.hideLoading();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+        
+    </script>
+    <button id="exit-fullscreen-btn" onclick="exitCanvasFullscreen()">
+        ✕ 退出全屏
+    </button>    
+</body>
+</html>

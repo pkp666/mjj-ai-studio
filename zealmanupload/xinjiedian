@@ -1,0 +1,171 @@
+📋 5 步添加新节点模板
+Step 1: 定义节点类型（workflows.js 中的 WORKFLOW_NODE_TYPES）
+javascript'your-node-type': {
+    name: '🎯 节点名称',
+    color: '#06b6d4',           // 节点颜色
+    inputs: ['text', 'image'],   // 输入端口（可选）
+    outputs: ['image'],          // 输出端口（可选）
+    
+    render: (node) => {
+        const isChecked = node.selected ? 'checked' : '';
+        
+        // ✅ 检测是否有连接（决定是否显示内置输入框）
+        const hasTextConn = tempWorkflowData.connections.some(
+            c => c.to.node === node.id && c.to.port === 'text'
+        );
+        
+        return `
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <!-- 勾选框（如果节点需要运行） -->
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" ${isChecked} 
+                           onchange="toggleNodeSelection('${node.id}', this.checked)" 
+                           style="width: 16px; height: 16px; cursor: pointer;"/>
+                    <span style="color: #a1a1aa; font-size: 12px;">勾选以运行</span>
+                </div>
+                
+                <!-- 配置选项 -->
+                <select class="w-full px-2 py-1 bg-zinc-900 border border-zinc-700 rounded text-sm text-white" 
+                        onchange="updateNodeConfig('${node.id}', 'model', this.value)">
+                    <option value="option1">选项1</option>
+                    <option value="option2">选项2</option>
+                </select>
+                
+                <!-- 输入框（根据连接状态显示） -->
+                ${!hasTextConn ? `
+                    <textarea 
+                        placeholder="输入内容..." 
+                        class="w-full px-2 py-1 bg-zinc-900 border border-zinc-700 rounded text-sm text-white resize-none"
+                        rows="2"
+                        oninput="updateNodeData('${node.id}', 'prompt', this.value)"
+                    >${node.data.prompt || ''}</textarea>
+                ` : `
+                    <div style="background: rgba(6,182,212,0.1); border: 1px solid rgba(6,182,212,0.3); 
+                                border-radius: 6px; padding: 6px; font-size: 11px; color: #06b6d4;">
+                        📝 已连接提示词节点
+                    </div>
+                `}
+                
+                <!-- 输出预览（图片/视频） -->
+                <div style="border-top: 1px solid #3f3f46; padding-top: 8px;">
+                    ${renderNodeImage(node, '150px')}  <!-- 图片用这个 -->
+                    <!-- 或者视频用下面的 -->
+                    ${node.data.video ? `
+                        <video src="${node.data.video}" controls class="w-full rounded" style="max-height: 150px;"></video>
+                    ` : `
+                        <div style="padding: 20px; text-align: center; background: #18181b; border-radius: 6px;">
+                            <div class="text-xs text-zinc-400">等待生成...</div>
+                        </div>
+                    `}
+                </div>
+            </div>
+        `;
+    }
+}
+Step 2: 添加执行函数（workflows.js 末尾）
+javascriptasync function runYourNode(node) {
+    console.log(`🎯 [节点名称] 开始: ${node.id}`);
+    
+    // 1️⃣ 获取输入（从连接的节点或内置输入框）
+    let prompt = node.data.prompt || '';
+    const textConn = tempWorkflowData.connections.find(
+        c => c.to.node === node.id && c.to.port === 'text'
+    );
+    if (textConn) {
+        const textNode = tempWorkflowData.nodes[textConn.from.node];
+        if (textNode) prompt = textNode.data.value || '';
+    }
+    
+    if (!prompt.trim()) throw new Error('输入为空');
+    
+    // 2️⃣ 构建请求
+    const requestBody = {
+        prompt: prompt,
+        model: node.config.model || 'default',
+        save_path: currentProject 
+            ? `output/${currentProject.id}/${node.id}.ext`
+            : `output/${node.id}.ext`
+    };
+    
+    // 3️⃣ 调用后端 API
+    const response = await fetch(`${API_BASE_URL}/your-endpoint`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+    });
+    
+    const result = await response.json();
+    if (!result.success) throw new Error(result.error || '生成失败');
+    
+    // 4️⃣ 更新节点数据
+    node.data.image = result.image_url;  // 或 node.data.video
+    node.data.imageInfo = await extractImageInfo(result.image_url);
+    
+    // 5️⃣ 添加历史（可选）
+    addToHistory(node.id, node.data.image, node.data.imageInfo);
+    
+    // 6️⃣ 刷新 UI
+    setTimeout(() => refreshNodeUI(node.id), 100);
+    
+    console.log(`✅ [节点名称] 完成`);
+    return result;
+}
+Step 3: 集成到工作流（修改 runWorkflow）
+javascriptasync function runWorkflow(mode = 'missing') {
+    // ... 现有节点
+    let yourNodes = Object.values(tempWorkflowData.nodes).filter(n => n.type === 'your-node-type');
+    
+    if (mode === 'missing') {
+        yourNodes = yourNodes.filter(n => !n.data.image);  // 或 !n.data.video
+    } else if (mode === 'selected') {
+        yourNodes = yourNodes.filter(n => n.selected);
+    }
+    
+    const totalNodes = ... + yourNodes.length;
+    
+    // 标记运行中
+    [...standardNodes, ...yourNodes].forEach(node => updateNodeStatus(node.id, 'running'));
+    
+    // 选择执行模式：
+    
+    // 方案A：并行执行
+    const parallelTasks = [
+        ...yourNodes.map(node => runYourNode(node))
+    ];
+    
+    // 方案B：串行执行
+    for (const node of yourNodes) {
+        try {
+            await runYourNode(node);
+            updateNodeStatus(node.id, 'success');
+        } catch (error) {
+            updateNodeStatus(node.id, 'error');
+        }
+    }
+    
+    // 方案C：并行 + 间隔（像 Veo）
+    const promises = yourNodes.map((node, i) => 
+        new Promise(async (resolve) => {
+            await new Promise(r => setTimeout(r, i * 5000));
+            await runYourNode(node);
+            resolve();
+        })
+    );
+    await Promise.all(promises);
+}
+Step 4: 添加到右键菜单（initNodeContextMenu）
+javascriptmenu.innerHTML = `
+    <!-- ... 其他节点 -->
+    <div style="cursor: pointer; padding: 8px 12px; ..." 
+         onclick="createNodeAtPosition('your-node-type', ${coords.x}, ${coords.y})">
+        🎯 节点名称
+    </div>
+`;
+Step 5: 支持拖拽输入（可选，startImageDrag 的 mouseupHandler）
+javascriptif (targetNodeData.type === 'your-node-type') {
+    targetNodeData.data.sourceImage = draggingImage;
+    refreshNodeUI(targetNodeId);
+    hasUnsavedChanges = true;
+    cleanup();
+    return;
+}

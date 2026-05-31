@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍌 Nano Banana 图片生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .task-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .task-item.succeeded {
+            border-left-color: #28a745;
+        }
+        
+        .task-item.failed {
+            border-left-color: #dc3545;
+        }
+        
+        .task-item.timeout {
+            border-left-color: #ffc107;
+        }
+        
+        .task-prompt {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .task-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .status-processing {
+            background: #cfe2ff;
+            color: #084298;
+        }
+        
+        .status-succeeded {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+        
+        .status-failed {
+            background: #f8d7da;
+            color: #842029;
+        }
+        
+        .status-timeout {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #667eea;
+            transition: width 0.3s;
+        }
+        
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .image-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .image-item:hover {
+            transform: scale(1.05);
+        }
+        
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .saved-image-item {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .saved-image-item:hover {
+            background: #e9ecef;
+        }
+        
+        .saved-image-item img {
+            width: 100%;
+            border-radius: 6px;
+            margin-top: 8px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+        }
+        
+        .modal-content {
+            position: relative;
+            margin: auto;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 90%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .modal-content img {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+        
+        .close {
+            position: absolute;
+            top: 10px;
+            right: 25px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .file-input-label {
+            display: block;
+            padding: 10px;
+            background: #f8f9fa;
+            border: 2px dashed #ddd;
+            border-radius: 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .file-input-label:hover {
+            background: #e9ecef;
+        }
+        
+        .preview-images {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .preview-images img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+        
+        .alert {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        
+        .alert-success {
+            background: #d1e7dd;
+            color: #0f5132;
+            border: 1px solid #badbcc;
+        }
+        
+        .alert-error {
+            background: #f8d7da;
+            color: #842029;
+            border: 1px solid #f5c2c7;
+        }
+        
+        .alert-info {
+            background: #cfe2ff;
+            color: #084298;
+            border: 1px solid #b6d4fe;
+        }
+        
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>🍌 Nano Banana 图片生成器</h1>
+    
+    <div class="container">
+        <!-- 左侧：已保存的图片 -->
+        <div class="card">
+            <h2>📁 已保存的图片</h2>
+            <div id="saved-images"></div>
+        </div>
+        
+        <!-- 中间：生成设置和任务列表 -->
+        <div>
+            <div class="card">
+                <h2>🎨 生成设置</h2>
+                <div id="alert-container"></div>
+                
+                <form id="generate-form">
+                    <div class="form-group">
+                        <label for="prompt">提示词</label>
+                        <textarea id="prompt" name="prompt" placeholder="例如: 一只可爱的猫咪在草地上玩耍" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="model">模型</label>
+                        <select id="model" name="model">
+                            <option value="nano-banana-fast">nano-banana-fast</option>
+                            <option value="nano-banana">nano-banana</option>
+                            <option value="nano-banana-pro">nano-banana-pro</option>
+                            <option value="nano-banana-pro-vt">nano-banana-pro-vt</option>
+                            <option value="nano-banana-pro-cl">nano-banana-pro-cl</option>
+                            <option value="nano-banana-pro-vip">nano-banana-pro-vip</option>
+                            <option value="nano-banana-pro-4k-vip">nano-banana-pro-4k-vip</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="aspect_ratio">图片比例</label>
+                        <select id="aspect_ratio" name="aspect_ratio">
+                            <option value="auto">auto</option>
+                            <option value="1:1">1:1</option>
+                            <option value="16:9">16:9</option>
+                            <option value="9:16">9:16</option>
+                            <option value="4:3">4:3</option>
+                            <option value="3:4">3:4</option>
+                            <option value="3:2">3:2</option>
+                            <option value="2:3">2:3</option>
+                            <option value="5:4">5:4</option>
+                            <option value="4:5">4:5</option>
+                            <option value="21:9">21:9</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="image_size">图片大小</label>
+                        <select id="image_size" name="image_size">
+                            <option value="1K">1K</option>
+                            <option value="2K">2K</option>
+                            <option value="4K">4K</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>参考图（可选，支持多张）</label>
+                        <div class="file-input-wrapper">
+                            <input type="file" id="reference_images" name="reference_images" accept="image/*" multiple>
+                            <label for="reference_images" class="file-input-label">
+                                点击选择图片
+                            </label>
+                        </div>
+                        <div id="preview-images" class="preview-images"></div>
+                    </div>
+                    
+                    <button type="submit" id="generate-btn">🎨 生成图片</button>
+                </form>
+            </div>
+            
+            <!-- 任务列表 -->
+            <div class="card" style="margin-top: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 style="margin: 0;">📋 任务列表</h2>
+                    <button class="btn-danger" onclick="clearCompleted()" style="width: auto; padding: 8px 16px;">🗑️ 清除已完成</button>
+                </div>
+                <div id="tasks-container"></div>
+            </div>
+        </div>
+        
+        <!-- 右侧：手动查询 -->
+        <div class="card">
+            <h2>🔍 手动查询任务</h2>
+            <div class="form-group">
+                <label for="query_id">任务ID</label>
+                <input type="text" id="query_id" placeholder="输入任务ID">
+            </div>
+            <button onclick="queryTask()">查询</button>
+            <div id="query-result" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+    
+    <!-- 图片查看模态框 -->
+    <div id="image-modal" class="modal">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <div class="modal-content">
+            <img id="modal-image" src="">
+        </div>
+    </div>
+    
+    <script>
+        let updateInterval;
+        
+        // 页面加载时
+        window.onload = function() {
+            loadSavedImages();
+            loadTasks();
+            startAutoUpdate();
+        };
+        
+        // 文件预览
+        document.getElementById('reference_images').addEventListener('change', function(e) {
+            const preview = document.getElementById('preview-images');
+            preview.innerHTML = '';
+            
+            for (let file of e.target.files) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    preview.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // 生成表单提交
+        document.getElementById('generate-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('generate-btn');
+            btn.disabled = true;
+            btn.textContent = '生成中...';
+            
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('success', `✅ 任务已创建: ${data.task_id}`);
+                    loadTasks();
+                } else {
+                    showAlert('error', `❌ ${data.error}`);
+                }
+            } catch (error) {
+                showAlert('error', `❌ 请求失败: ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🎨 生成图片';
+            }
+        });
+        
+        // 加载已保存的图片
+        async function loadSavedImages() {
+            try {
+                const response = await fetch('/api/images');
+                const images = await response.json();
+                
+                const container = document.getElementById('saved-images');
+                
+                if (images.length === 0) {
+                    container.innerHTML = '<p style="color: #999;">还没有保存的图片</p>';
+                    return;
+                }
+                
+                container.innerHTML = images.map(img => `
+                    <div class="saved-image-item" onclick="viewImage('${img.path}')">
+                        <div style="font-size: 12px; color: #666;">${img.filename}</div>
+                        <img src="${img.path}" alt="${img.filename}">
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('加载图片失败:', error);
+            }
+        }
+        
+        // 加载任务
+        async function loadTasks() {
+            try {
+                const response = await fetch('/api/tasks');
+                const tasks = await response.json();
+                
+                const container = document.getElementById('tasks-container');
+                
+                const taskIds = Object.keys(tasks);
+                if (taskIds.length === 0) {
+                    container.innerHTML = '<p style="color: #999;">暂无任务</p>';
+                    return;
+                }
+                
+                container.innerHTML = taskIds.reverse().map(taskId => {
+                    const task = tasks[taskId];
+                    const statusClass = `status-${task.status}`;
+                    const taskClass = task.status;
+                    
+                    let statusText = {
+                        'processing': '⏳ 处理中',
+                        'succeeded': '✅ 成功',
+                        'failed': '❌ 失败',
+                        'timeout': '⏱️ 超时',
+                        'not_found': '❌ 不存在'
+                    }[task.status] || task.status;
+                    
+                    let content = `
+                        <div class="task-item ${taskClass}">
+                            <div class="task-prompt">${task.prompt}</div>
+                            <span class="task-status ${statusClass}">${statusText}</span>
+                            <div style="font-size: 12px; color: #666;">模型: ${task.model} | ID: ${taskId}</div>
+                    `;
+                    
+                    if (task.status === 'processing') {
+                        const elapsed = Math.floor(Date.now() / 1000 - task.start_time);
+                        const progress = task.progress || 0;
+                        content += `
+                            <div style="margin-top: 8px; font-size: 12px; color: #666;">
+                                已等待 ${elapsed} 秒 | 进度: ${progress}%
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${progress}%"></div>
+                            </div>
+                        `;
+                    } else if (task.status === 'succeeded' && task.results) {
+                        content += `
+                            <div class="image-grid">
+                                ${task.results.map(res => `
+                                    <div class="image-item" onclick="viewImage('${res.local_path}')">
+                                        <img src="${res.local_path}" alt="生成的图片">
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    } else if (task.error) {
+                        content += `<div style="color: #dc3545; margin-top: 8px; font-size: 13px;">${task.error}</div>`;
+                    }
+                    
+                    content += '</div>';
+                    return content;
+                }).join('');
+                
+                // 重新加载已保存的图片
+                loadSavedImages();
+            } catch (error) {
+                console.error('加载任务失败:', error);
+            }
+        }
+        
+        // 手动查询任务
+        async function queryTask() {
+            const taskId = document.getElementById('query_id').value.trim();
+            const resultDiv = document.getElementById('query-result');
+            
+            if (!taskId) {
+                resultDiv.innerHTML = '<div class="alert alert-error">请输入任务ID</div>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<div class="alert alert-info">查询中...</div>';
+            
+            try {
+                const response = await fetch(`/api/query/${taskId}`);
+                const data = await response.json();
+                
+                if (!data.success) {
+                    resultDiv.innerHTML = `<div class="alert alert-error">❌ ${data.error}</div>`;
+                    return;
+                }
+                
+                const result = data.result;
+                const status = result.status;
+                
+                if (status === 'not_found') {
+                    resultDiv.innerHTML = '<div class="alert alert-error">❌ 任务不存在</div>';
+                } else if (status === 'succeeded') {
+                    const images = result.results.map(res => `
+                        <div class="image-item" onclick="viewImage('${res.url}')">
+                            <img src="${res.url}" alt="生成的图片">
+                        </div>
+                    `).join('');
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">✅ 任务成功 (${result.progress}%)</div>
+                        <div class="image-grid">${images}</div>
+                    `;
+                } else if (status === 'failed') {
+                    resultDiv.innerHTML = `<div class="alert alert-error">❌ 任务失败: ${result.failure_reason} - ${result.error}</div>`;
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-info">⏳ 处理中... 进度: ${result.progress || 0}%</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="alert alert-error">❌ 查询失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 清除已完成的任务
+        async function clearCompleted() {
+            try {
+                await fetch('/api/clear_completed', { method: 'POST' });
+                loadTasks();
+            } catch (error) {
+                console.error('清除失败:', error);
+            }
+        }
+        
+        // 查看图片
+        function viewImage(url) {
+            document.getElementById('modal-image').src = url;
+            document.getElementById('image-modal').style.display = 'block';
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('image-modal').style.display = 'none';
+        }
+        
+        // 显示提示
+        function showAlert(type, message) {
+            const container = document.getElementById('alert-container');
+            const className = type === 'success' ? 'alert-success' : type === 'error' ? 'alert-error' : 'alert-info';
+            container.innerHTML = `<div class="alert ${className}">${message}</div>`;
+            setTimeout(() => container.innerHTML = '', 5000);
+        }
+        
+        // 自动更新
+        function startAutoUpdate() {
+            updateInterval = setInterval(() => {
+                loadTasks();
+            }, 10000); // 每10秒更新一次
+        }
+        
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('image-modal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        };
+    </script>
+</body>
+</html>

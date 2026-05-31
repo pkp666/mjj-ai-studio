@@ -1,0 +1,7 @@
+Flask
+flask-cors
+gunicorn
+openai
+Pillow
+requests
+urllib3
