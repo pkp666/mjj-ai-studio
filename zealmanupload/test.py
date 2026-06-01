@@ -12,7 +12,7 @@ from pathlib import Path
 # 配置
 API_KEY = ""
 API_HOST = "https://grsai.dakka.com.cn"
-PROXY_URL = "http://43.143.145.118:8085"
+PROXY_URL = ""
 
 
 def upload_image(image_path):

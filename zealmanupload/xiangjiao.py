@@ -15,7 +15,7 @@ app = Flask(__name__)
 # 硬编码配置
 API_KEY = ""
 API_BASE_URL = "https://grsai.dakka.com.cn"
-UPLOAD_SERVER = "http://43.143.145.118:8085"
+UPLOAD_SERVER = ""
 
 # 目录配置
 IMAGE_DIR = Path("static/images")

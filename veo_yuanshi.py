@@ -1,4 +1,4 @@
-import os
+﻿import os
 import re
 import time
 from datetime import datetime
@@ -12,7 +12,7 @@ os.environ['NO_PROXY'] = '*'
 os.environ['no_proxy'] = '*'
 
 BASE_URL = "https://poloai.top"
-IMAGE_UPLOAD_SERVER = "http://43.143.145.118:8085"
+IMAGE_UPLOAD_SERVER = ""
 
 st.set_page_config(page_title="Veo视频生成", page_icon="🎬", layout="wide")
 

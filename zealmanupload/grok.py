@@ -6,7 +6,7 @@ from pathlib import Path
 # ==================== 配置 ====================
 API_KEY = ""  # 替换为你的 API Key
 API_BASE = "https://yunwu.ai/v1/video"
-IMAGE_UPLOAD_SERVER = "http://43.143.145.118:8085"  # 替换为你的图片服务器地址
+IMAGE_UPLOAD_SERVER = ""  # 替换为你的图片服务器地址
 
 # ==================== 工具函数 ====================
 def upload_image_to_server(image_path):

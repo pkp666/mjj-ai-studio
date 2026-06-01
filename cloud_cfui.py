@@ -14,8 +14,8 @@ from config_store import get_setting
 
 # ==================== 云端配置 ====================
 SERVERS = {
-    "main": "https://uu788958-76956e56c524.westd.seetacloud.com:8443",
-    "backup": "https://uu999999-xxxxxxxx.westd.seetacloud.com:8443",
+    "main": "",
+    "backup": "",
 }
 
 CLOUD_BASE = SERVERS["main"]

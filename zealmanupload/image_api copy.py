@@ -19,7 +19,7 @@ YUNWU_xj_API_KEY = ""  # 👈 云雾通用Key（香蕉等模型）
 YUNWU_MJ_API_KEY = ""  # 👈 云雾MJ专用Key
 YUNWU_HOST = "https://yunwu.ai"
 
-IMAGE_UPLOAD_SERVER = "http://43.143.145.118:8085"
+IMAGE_UPLOAD_SERVER = ""
 TIMEOUT = 600
 
 

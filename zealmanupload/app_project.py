@@ -18,7 +18,7 @@ import uuid
 DEEPSEEK_API_KEY = ""
 GRSAI_API_KEY = ""
 GRSAI_HOST = "https://grsai.dakka.com.cn"
-IMAGE_UPLOAD_SERVER = "http://43.143.145.118:8085"  # 图片代理服务器
+IMAGE_UPLOAD_SERVER = ""  # 图片代理服务器
 TIMEOUT = 30000
 
 

@@ -21,7 +21,7 @@ import os
 DEEPSEEK_API_KEY = ""
 GRSAI_API_KEY = ""
 GRSAI_HOST = "https://grsai.dakka.com.cn"
-IMAGE_UPLOAD_SERVER = "http://43.143.145.118:8085"
+IMAGE_UPLOAD_SERVER = ""
 STATIC_BASE_URL = "http://localhost:5001"
 TIMEOUT = 30000
 

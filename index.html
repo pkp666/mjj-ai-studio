@@ -424,12 +424,13 @@
     <!-- 设置 Modal -->
     <div id="settings-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 hidden">
         <div class="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl max-w-4xl w-full p-6 max-h-[90vh] overflow-y-auto">
-            <h3 class="text-xl font-bold mb-4">系统配置</h3>
-            
+            <h3 class="text-xl font-bold mb-2">API 设置</h3>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-4">所有 Key 和服务地址只保存在当前部署的本地配置中。开源版本不内置任何私人 API Key 或服务器地址。</p>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm font-medium mb-2">公网访问地址</label>
-                    <input id="settings-public-base-url" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="https://huabu.septem.cn" />
+                    <label class="block text-sm font-medium mb-2">公开访问地址</label>
+                    <input id="settings-public-base-url" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="http://localhost:5001" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">默认 LLM</label>
@@ -440,54 +441,58 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">DeepSeek API Key</label>
-                    <input id="settings-deepseek-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" />
+                    <input id="settings-deepseek-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" autocomplete="off" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">GRS API Key</label>
-                    <input id="settings-grsai-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" />
+                    <input id="settings-grsai-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" autocomplete="off" />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-2">云雾 Gemini API Key</label>
-                    <input id="settings-yunwu-gemini-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" />
+                    <label class="block text-sm font-medium mb-2">Yunwu / Gemini API Key</label>
+                    <input id="settings-yunwu-gemini-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" autocomplete="off" />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-2">云雾 MJ API Key</label>
-                    <input id="settings-yunwu-mj-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" />
+                    <label class="block text-sm font-medium mb-2">Yunwu / MJ API Key</label>
+                    <input id="settings-yunwu-mj-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" autocomplete="off" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">PoloAI / Veo API Key</label>
-                    <input id="settings-poloai-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" />
+                    <input id="settings-poloai-api-key" type="password" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="留空则保持原值" autocomplete="off" />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-2">图片中转服务器</label>
-                    <input id="settings-image-upload-server" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <label class="block text-sm font-medium mb-2">图片中转服务地址</label>
+                    <input id="settings-image-upload-server" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="https://your-upload-server.example" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">GRS Host</label>
-                    <input id="settings-grsai-host" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <input id="settings-grsai-host" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="https://grsai.dakka.com.cn" />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium mb-2">云雾 Host</label>
-                    <input id="settings-yunwu-host" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <label class="block text-sm font-medium mb-2">Yunwu Host</label>
+                    <input id="settings-yunwu-host" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="https://yunwu.ai" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">PoloAI Host</label>
-                    <input id="settings-poloai-host" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <input id="settings-poloai-host" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="https://poloai.top" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">云端 ComfyUI 地址</label>
-                    <input id="settings-cloud-comfyui-base" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <input id="settings-cloud-comfyui-base" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="https://your-comfyui.example" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">本地 ComfyUI 地址</label>
-                    <input id="settings-local-comfyui-url" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <input id="settings-local-comfyui-url" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="http://127.0.0.1:8188" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-2">ComfyUI Input 目录</label>
-                    <input id="settings-comfyui-input-dir" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" />
+                    <input id="settings-comfyui-input-dir" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="C:/ComfyUI/input" />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">ComfyUI Output 目录</label>
+                    <input id="settings-comfyui-output-dir" class="settings-input w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-lg" placeholder="C:/ComfyUI/output" />
                 </div>
             </div>
-            
+
             <div class="flex space-x-3 mt-6">
                 <button id="cancel-settings-btn" class="btn-secondary flex-1">取消</button>
                 <button id="confirm-settings-btn" class="btn-primary flex-1">保存配置</button>

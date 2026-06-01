@@ -252,7 +252,8 @@ const SETTINGS_FIELD_MAP = {
     poloai_host: 'settings-poloai-host',
     cloud_comfyui_base: 'settings-cloud-comfyui-base',
     local_comfyui_url: 'settings-local-comfyui-url',
-    comfyui_input_dir: 'settings-comfyui-input-dir'
+    comfyui_input_dir: 'settings-comfyui-input-dir',
+    comfyui_output_dir: 'settings-comfyui-output-dir'
 };
 
 const SECRET_SETTING_FIELDS = new Set([
@@ -299,7 +300,7 @@ function collectSettingsForm() {
     return payload;
 }
 
-// 设置
+// API settings
 document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
 
 document.getElementById('cancel-settings-btn').addEventListener('click', () => {
@@ -318,6 +319,7 @@ document.getElementById('confirm-settings-btn').addEventListener('click', async 
         UI.hideLoading();
     }
 });
+
 // ==================== 终端日志覆盖 ====================
 
 

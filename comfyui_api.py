@@ -17,9 +17,9 @@ COMFYUI_URL = "http://127.0.0.1:8188"
 TIMEOUT = 500
 
 WORKFLOW_DIR = Path(__file__).parent / "cfui_wf"
-COMFYUI_INPUT_DIR = Path("D:/gx/ComfyUI/input")     # ✅ 改成这个
-COMFYUI_OUTPUT_DIR = Path("D:/gx/ComfyUI/output")
-CLOUD_BASE = "https://uu788958-76956e56c524.westd.seetacloud.com:8443"
+COMFYUI_INPUT_DIR = Path("")
+COMFYUI_OUTPUT_DIR = Path("")
+CLOUD_BASE = ""
 WORKFLOW_ID = "22.WAN2.2-LightX2V-I2V图生视频最强动态搭配 (2)"
 DEFAULT_NEGATIVE = "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走, censored, mosaic censoring, bar censor, pixelated, glowing, bloom, blurry, day, out of focus, low detail, bad anatomy, ugly, overexposed, underexposed, distorted face, extra limbs, cartoonish, 3d render artifacts, duplicate people, unnatural lighting, bad composition, missing shadows, low resolution, poorly textured, glitch, noise, grain, static, motionless, still frame, overall grayish, worst quality, low quality, JPEG compression artifacts, subtitles, stylized, artwork, painting, illustration, cluttered background, many people in background, three legs, walking backward, zoom out, zoom in, mouth speaking, moving mouth, talking, speaking, mute speaking, unnatural skin tone, discolored eyelid, red eyelids, red upper eyelids, no red eyeshadow, closed eyes, no wide-open innocent eyes, poorly drawn hands, extra fingers, fused fingers, poorly drawn face, deformed, disfigured, malformed limbs, thighs, fog, mist, voluminous eyelashes, blush,"
 def cloud_base():

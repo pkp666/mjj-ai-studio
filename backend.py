@@ -42,7 +42,7 @@ def refresh_runtime_config():
     DEEPSEEK_API_KEY = config.get("deepseek_api_key", "")
     GRSAI_API_KEY = config.get("grsai_api_key", "")
     GRSAI_HOST = config.get("grsai_host", "https://grsai.dakka.com.cn")
-    IMAGE_UPLOAD_SERVER = config.get("image_upload_server", "http://43.143.145.118:8085")
+    IMAGE_UPLOAD_SERVER = config.get("image_upload_server", "")
     STATIC_BASE_URL = config.get("public_base_url", "http://localhost:5001").rstrip("/")
 
 

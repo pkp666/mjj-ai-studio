@@ -10,14 +10,23 @@ import json
 import shutil
 from pathlib import Path
 import urllib.parse
+from config_store import get_setting
 
 # ==================== 本地配置 ====================
 COMFYUI_URL = "http://127.0.0.1:8188"
 TIMEOUT = 500
 
 WORKFLOW_DIR = Path(__file__).parent / "cfui_wf"
-COMFYUI_INPUT_DIR = Path("D:/gx/ComfyUI/input")
-COMFYUI_OUTPUT_DIR = Path("D:/gx/ComfyUI/output")
+COMFYUI_INPUT_DIR = Path("")
+COMFYUI_OUTPUT_DIR = Path("")
+
+
+def comfyui_input_dir():
+    return Path(get_setting("comfyui_input_dir", str(COMFYUI_INPUT_DIR)))
+
+
+def comfyui_output_dir():
+    return Path(get_setting("comfyui_output_dir", str(COMFYUI_OUTPUT_DIR)))
 
 # ==================== 核心函数 ====================
 
@@ -144,7 +153,7 @@ def upscale_4x(input_image_path):
     
     # 1. 复制图片到 ComfyUI input
     input_filename = f"{uuid.uuid4().hex}.png"
-    shutil.copy(input_image_path, COMFYUI_INPUT_DIR / input_filename)
+    shutil.copy(input_image_path, comfyui_input_dir() / input_filename)
     
     # 2. 加载工作流
     with open(WORKFLOW_DIR / "upscale_4x.json", 'r', encoding='utf-8') as f:
@@ -187,7 +196,7 @@ def qwen_i2i(input_image_path, prompt, width=904, height=1600, steps=4, cfg=1.0)
     
     # 1. 复制图片
     input_filename = f"{uuid.uuid4().hex}.png"
-    shutil.copy(input_image_path, COMFYUI_INPUT_DIR / input_filename)
+    shutil.copy(input_image_path, comfyui_input_dir() / input_filename)
     
     # 2. 加载工作流
     with open(WORKFLOW_DIR / "qwen_i2i.json", 'r', encoding='utf-8') as f:

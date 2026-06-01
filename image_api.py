@@ -10,7 +10,7 @@ from config_store import get_setting
 
 
 YUNWU_HOST = "https://yunwu.ai"
-IMAGE_UPLOAD_SERVER = "http://43.143.145.118:8085"
+IMAGE_UPLOAD_SERVER = ""
 TIMEOUT = 600
 POLL_INTERVAL = 15
 MAX_RETRY_ATTEMPTS = 3
